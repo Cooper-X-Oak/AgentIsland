@@ -20,9 +20,12 @@ if ($Rebuild -or -not (Test-Path $AppExe) -or -not (Test-Path $HookExe) -or -not
 }
 
 $TestInbox = Join-Path $OutDir "hook-test-inbox"
-Remove-Item $TestInbox -Recurse -Force -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Force -Path $TestInbox | Out-Null
+$TestDecisions = Join-Path $OutDir "hook-test-decisions"
+Remove-Item $TestInbox, $TestDecisions -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force -Path $TestInbox, $TestDecisions | Out-Null
 $env:ISLAND_INBOX_DIR = $TestInbox
+$env:ISLAND_DECISION_DIR = $TestDecisions
+$env:ISLAND_SKIP_DECISION_WAIT = "1"
 
 Write-Host "=== [1/3] Antigravity + Claude Code + Codex CLI Hook & Push Contract Checks ==="
 $hookAllPass = $true
@@ -122,6 +125,29 @@ if ($legacyAfter.Count -eq 1) {
 }
 if (-not $legacyOk) { $hookAllPass = $false }
 Write-Host ("  [{0}] {1,-22} exit={2} out='{3}' {4}" -f ($(if($legacyOk){"PASS"}else{"FAIL"}), "Codex.LegacyNotify", $lp.ExitCode, $lOut, $legacyDetail))
+
+# Live Bidirectional PermissionRequest Decision Bus Checks (Allow / Deny / Fallback)
+function Test-LiveDecisionCase([string]$Name, [string]$AdapterName, [string]$ReqId, [string]$DecisionVal, [string]$ExpectOut) {
+    $env:ISLAND_SKIP_DECISION_WAIT = "0"
+    $env:ISLAND_ALLOW_LIVE_DECISION = "1"
+    $env:ISLAND_TEST_REQUEST_ID = $ReqId
+    $decPath = Join-Path $TestDecisions "$ReqId.json"
+    [System.IO.File]::WriteAllText($decPath, ('{"requestId":"' + $ReqId + '","decision":"' + $DecisionVal + '"}'), (New-Object System.Text.UTF8Encoding($false)))
+    $payload = '{"session_id":"live-1","cwd":"D:/work/api-app","hook_event_name":"PermissionRequest","tool_name":"Bash","tool_input":{"command":"npm test"}}'
+    $out = $payload | & $HookExe --adapter $AdapterName --event PermissionRequest --wait-ms 3000
+    $code = $LASTEXITCODE
+    $outStr = if ($null -eq $out) { "" } else { ($out -join "") }
+    $consumed = -not (Test-Path $decPath)
+    $ok = ($code -eq 0) -and ($outStr -eq $ExpectOut) -and $consumed
+    if (-not $ok) { $script:hookAllPass = $false }
+    Write-Host ("  [{0}] {1,-22} exit={2} consumed={3} out='{4}'" -f ($(if($ok){"PASS"}else{"FAIL"}), $Name, $code, $consumed, $outStr))
+}
+
+Test-LiveDecisionCase "Claude.LiveAllow"    "claude" "req-cc-allow"    "allow"    '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}'
+Test-LiveDecisionCase "Codex.LiveDeny"      "codex"  "req-cx-deny"     "deny"     '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny"}}}'
+Test-LiveDecisionCase "Claude.LiveFallback" "claude" "req-cc-fallback" "fallback" ""
+
+Remove-Item Env:ISLAND_SKIP_DECISION_WAIT, Env:ISLAND_ALLOW_LIVE_DECISION, Env:ISLAND_TEST_REQUEST_ID, Env:ISLAND_DECISION_DIR -ErrorAction SilentlyContinue
 
 # Universal Push CLI
 $pushOut = & $PushExe --source "CLI" --project "demo-web-app" --title "Build Ready" --body "All unit tests passed" --kind info

@@ -41,13 +41,14 @@ function Add-OrReplaceClaudeHook($Map, [string]$EventName) {
     if ($Map.ContainsKey($EventName)) {
         $existing = @($Map[$EventName] | Where-Object { ($_ | ConvertTo-Json -Depth 6 -Compress) -notmatch "island-hook\.exe|claude-hook\.ps1" })
     }
+    $timeoutSec = if ($EventName -eq "PermissionRequest") { 65 } else { 5 }
     $entry = @{
         matcher = ""
         hooks   = @(
             @{
                 type    = "command"
                 command = $cmd
-                timeout = 5
+                timeout = $timeoutSec
             }
         )
     }

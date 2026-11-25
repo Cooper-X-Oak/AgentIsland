@@ -41,12 +41,13 @@ function Add-OrReplaceCodexHook($Map, [string]$EventName) {
     if ($Map.ContainsKey($EventName)) {
         $existing = @($Map[$EventName] | Where-Object { ($_ | ConvertTo-Json -Depth 6 -Compress) -notmatch "island-hook\.exe" })
     }
+    $timeoutSec = if ($EventName -eq "PermissionRequest") { 65 } else { 5 }
     $entry = @{
         hooks = @(
             @{
                 type    = "command"
                 command = $cmd
-                timeout = 5
+                timeout = $timeoutSec
             }
         )
     }

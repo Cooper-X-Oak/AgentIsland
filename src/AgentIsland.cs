@@ -139,6 +139,10 @@ namespace AgentIsland
         public string TranscriptPath;
         public string AnnotationPath;
         public string ApprovalStepKey;
+        public long TargetHwnd;
+        public string RequestId;
+        public bool CanDecide;
+        public long DecisionDeadlineMs;
         public DateTime LastTranscriptWriteUtc;
         public DateTime LastAnnotationWriteUtc;
         public long Timestamp;
@@ -283,6 +287,9 @@ namespace AgentIsland
         private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
 
         [DllImport("user32.dll")]
+        private static extern bool IsWindow(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
         private static extern bool IsWindowVisible(IntPtr hWnd);
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
@@ -324,6 +331,7 @@ namespace AgentIsland
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer { MaxJsonLength = 4 * 1024 * 1024 };
         private readonly string _appDataDir;
         private readonly string _inboxDir;
+        private readonly string _decisionDir;
         private readonly string _settingsPath;
         private readonly string _logPath;
         private readonly string _uiPath;
@@ -427,6 +435,9 @@ namespace AgentIsland
             _inboxDir = string.IsNullOrEmpty(_selfTestDir)
                 ? Path.Combine(_appDataDir, "inbox")
                 : Path.Combine(_selfTestDir, "inbox");
+            _decisionDir = string.IsNullOrEmpty(_selfTestDir)
+                ? Path.Combine(_appDataDir, "decisions")
+                : Path.Combine(_selfTestDir, "decisions");
             _settingsPath = Path.Combine(_appDataDir, "settings.json");
             _logPath = string.IsNullOrEmpty(_selfTestDir)
                 ? Path.Combine(_appDataDir, "app.log")
@@ -437,6 +448,7 @@ namespace AgentIsland
 
             Directory.CreateDirectory(_appDataDir);
             Directory.CreateDirectory(_inboxDir);
+            Directory.CreateDirectory(_decisionDir);
             LoadActions();
             if (!string.IsNullOrEmpty(_selfTestDir))
             {
@@ -1360,6 +1372,12 @@ namespace AgentIsland
             // 0. Fallback drain in case a massive burst outpaced FileSystemWatcher
             DrainInbox();
 
+            // 0.5 Expire timed-out live PermissionRequest decision buttons cleanly
+            if (ExpirePendingDecisions())
+            {
+                PushStateToUi(false, null);
+            }
+
             // 1. Check transcript.jsonl for blocked approval prompts
             if (CheckTranscriptApprovals())
             {
@@ -1567,12 +1585,105 @@ namespace AgentIsland
             catch { }
         }
 
+        private void WriteDecisionFile(string requestId, string decision)
+        {
+            if (string.IsNullOrWhiteSpace(requestId)) return;
+            try
+            {
+                Directory.CreateDirectory(_decisionDir);
+                string safeId = Regex.Replace(requestId.Trim(), @"[^a-zA-Z0-9_\-]", "");
+                if (string.IsNullOrEmpty(safeId)) return;
+                string tmpPath = Path.Combine(_decisionDir, safeId + ".tmp");
+                string finalPath = Path.Combine(_decisionDir, safeId + ".json");
+                string json = _json.Serialize(new Dictionary<string, object>
+                {
+                    { "requestId", safeId },
+                    { "decision", decision ?? "fallback" },
+                    { "timestamp", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }
+                });
+                File.WriteAllText(tmpPath, json, new UTF8Encoding(false));
+                if (File.Exists(finalPath)) File.Delete(finalPath);
+                File.Move(tmpPath, finalPath);
+                Log("Decision WRITTEN | req=" + safeId + " | decision=" + decision);
+            }
+            catch (Exception ex)
+            {
+                Log("Decision WRITE ERROR: " + ex.Message);
+            }
+        }
+
+        private void ReleasePendingDecision(SessionItem item)
+        {
+            if (item != null && item.CanDecide && !string.IsNullOrEmpty(item.RequestId))
+            {
+                string reqId = item.RequestId;
+                item.CanDecide = false;
+                item.RequestId = "";
+                WriteDecisionFile(reqId, "fallback");
+            }
+        }
+
+        private bool ExpirePendingDecisions()
+        {
+            long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            bool anyExpired = false;
+            foreach (var item in _sessions.Values)
+            {
+                if (item.CanDecide && item.DecisionDeadlineMs > 0 && now >= item.DecisionDeadlineMs)
+                {
+                    item.CanDecide = false;
+                    item.RequestId = "";
+                    anyExpired = true;
+                }
+            }
+            return anyExpired;
+        }
+
+        private void HandlePermissionDecision(string convId, string decision)
+        {
+            if (string.IsNullOrEmpty(convId)) return;
+            SessionItem item;
+            if (!_sessions.TryGetValue(convId, out item) || item == null) return;
+
+            string norm = string.Equals(decision, "allow", StringComparison.OrdinalIgnoreCase)
+                ? "allow"
+                : (string.Equals(decision, "deny", StringComparison.OrdinalIgnoreCase) ? "deny" : "fallback");
+
+            string reqId = item.RequestId;
+            item.CanDecide = false;
+            item.RequestId = "";
+            if (!string.IsNullOrEmpty(reqId))
+            {
+                WriteDecisionFile(reqId, norm);
+            }
+
+            if (norm == "allow")
+            {
+                // Command was approved -> seamlessly transition back to silent working state
+                item.Kind = "working";
+                item.Level = 0;
+                item.Title = "思考中";
+                item.Summary = ResolveEffectiveLanguage() == "en"
+                    ? "Approved — running command..."
+                    : "已批准命令，正在继续执行…";
+                item.Timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            }
+            else
+            {
+                ArchiveAndRemoveSession(convId);
+            }
+
+            UpdateTrayTooltip();
+            PushStateToUi(false, null);
+        }
+
         private void ArchiveAndRemoveSession(string convId)
         {
             if (string.IsNullOrEmpty(convId)) return;
             SessionItem item;
             if (_sessions.TryGetValue(convId, out item))
             {
+                ReleasePendingDecision(item);
                 _sessions.Remove(convId);
                 if (item.Kind != "working")
                 {
@@ -1690,7 +1801,13 @@ namespace AgentIsland
 
                     if (kind == "cleared")
                     {
-                        if (_sessions.Remove(convId)) changed = true;
+                        SessionItem oldItem;
+                        if (_sessions.TryGetValue(convId, out oldItem))
+                        {
+                            ReleasePendingDecision(oldItem);
+                            _sessions.Remove(convId);
+                            changed = true;
+                        }
                         continue;
                     }
 
@@ -1698,6 +1815,7 @@ namespace AgentIsland
                     string prevAnnotation = "";
                     string prevSessionName = "";
                     string prevQuery = "";
+                    long prevHwnd = 0;
                     SessionItem prev;
                     if (_sessions.TryGetValue(convId, out prev) && prev != null)
                     {
@@ -1705,6 +1823,8 @@ namespace AgentIsland
                         prevAnnotation = prev.AnnotationPath ?? "";
                         prevSessionName = prev.SessionName ?? "";
                         prevQuery = prev.SearchQuery ?? "";
+                        prevHwnd = prev.TargetHwnd;
+                        ReleasePendingDecision(prev);
                     }
 
                     string newTranscript = GetStr(dict, "transcriptPath");
@@ -1721,6 +1841,12 @@ namespace AgentIsland
                     string searchQuery = ResolveSearchQuery(resolvedSessionName, lastInput, resolvedTranscript, prevQuery, summaryStr);
 
                     int level = GetInt(dict, "level", InferNotificationLevel(kind));
+                    long newHwnd = GetLong(dict, "targetHwnd", 0);
+                    long resolvedHwnd = newHwnd != 0 ? newHwnd : prevHwnd;
+                    string requestId = GetStr(dict, "requestId");
+                    bool canDecide = GetBool(dict, "canDecide") && !string.IsNullOrEmpty(requestId);
+                    int decisionTimeoutMs = GetInt(dict, "decisionTimeoutMs", 55000);
+                    long nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
                     var item = new SessionItem
                     {
@@ -1736,7 +1862,11 @@ namespace AgentIsland
                         SearchQuery = searchQuery,
                         TranscriptPath = resolvedTranscript,
                         AnnotationPath = resolvedAnnotation,
-                        Timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+                        TargetHwnd = resolvedHwnd,
+                        RequestId = canDecide ? requestId : "",
+                        CanDecide = canDecide,
+                        DecisionDeadlineMs = canDecide ? (nowMs + Math.Max(1000, decisionTimeoutMs - 1000)) : 0,
+                        Timestamp = nowMs
                     };
 
                     _sessions[convId] = item;
@@ -1818,6 +1948,9 @@ namespace AgentIsland
                     { "level", s.Level > 0 ? s.Level : InferNotificationLevel(s.Kind) },
                     { "title", s.Title },
                     { "summary", s.Summary },
+                    { "canDecide", s.CanDecide },
+                    { "requestId", s.RequestId ?? "" },
+                    { "targetHwnd", s.TargetHwnd },
                     { "timestamp", s.Timestamp }
                 })
                 .ToList();
@@ -1846,6 +1979,9 @@ namespace AgentIsland
                     { "kind", s.Kind },
                     { "title", s.Title },
                     { "summary", s.Summary },
+                    { "canDecide", s.CanDecide },
+                    { "requestId", s.RequestId ?? "" },
+                    { "targetHwnd", s.TargetHwnd },
                     { "timestamp", s.Timestamp }
                 })
                 .ToList();
@@ -1995,6 +2131,10 @@ namespace AgentIsland
                         HandleFocusAlert(GetStr(msg, "id"));
                         break;
 
+                    case "agy_decide":
+                        HandlePermissionDecision(GetStr(msg, "id"), GetStr(msg, "decision"));
+                        break;
+
                     case "agy_dismiss":
                         string dismissId = GetStr(msg, "id");
                         ArchiveAndRemoveSession(dismissId);
@@ -2049,6 +2189,31 @@ namespace AgentIsland
                 if (double.TryParse(v.ToString(), out d)) return (int)Math.Round(d);
             }
             return fallback;
+        }
+
+        private static long GetLong(Dictionary<string, object> dict, string key, long fallback)
+        {
+            object v;
+            if (dict != null && dict.TryGetValue(key, out v) && v != null)
+            {
+                long parsed;
+                if (long.TryParse(v.ToString(), out parsed)) return parsed;
+                double d;
+                if (double.TryParse(v.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out d)) return (long)Math.Round(d);
+            }
+            return fallback;
+        }
+
+        private static bool GetBool(Dictionary<string, object> dict, string key)
+        {
+            object v;
+            if (dict != null && dict.TryGetValue(key, out v) && v != null)
+            {
+                if (v is bool) return (bool)v;
+                bool parsed;
+                if (bool.TryParse(v.ToString(), out parsed)) return parsed;
+            }
+            return false;
         }
 
         private static double GetDouble(Dictionary<string, object> dict, string key, double fallback)
@@ -2151,53 +2316,9 @@ namespace AgentIsland
             return "";
         }
 
-        private IntPtr FocusAntigravityWindow()
+        private void ActivateWindowSafely(IntPtr target)
         {
-            IntPtr foundAppExe = IntPtr.Zero;
-            IntPtr foundIdeExe = IntPtr.Zero;
-            uint myPid = (uint)Process.GetCurrentProcess().Id;
-
-            EnumWindows((hWnd, lParam) =>
-            {
-                if (!IsWindowVisible(hWnd)) return true;
-
-                uint pid;
-                GetWindowThreadProcessId(hWnd, out pid);
-                if (pid == myPid) return true;
-
-                int len = GetWindowTextLength(hWnd);
-                if (len <= 0) return true;
-
-                try
-                {
-                    using (var p = Process.GetProcessById((int)pid))
-                    {
-                        string pname = p.ProcessName ?? "";
-                        if (string.Equals(pname, "Antigravity", StringComparison.OrdinalIgnoreCase) ||
-                            string.Equals(pname, "jetski", StringComparison.OrdinalIgnoreCase))
-                        {
-                            foundAppExe = hWnd;
-                            return false;
-                        }
-                        if (foundIdeExe == IntPtr.Zero &&
-                            pname.IndexOf("Antigravity", StringComparison.OrdinalIgnoreCase) >= 0)
-                        {
-                            foundIdeExe = hWnd;
-                        }
-                    }
-                }
-                catch { }
-
-                return true;
-            }, IntPtr.Zero);
-
-            IntPtr target = foundAppExe != IntPtr.Zero ? foundAppExe : foundIdeExe;
-            if (target == IntPtr.Zero)
-            {
-                Log("FocusAntigravity: no Antigravity.exe visible window found");
-                return IntPtr.Zero;
-            }
-
+            if (target == IntPtr.Zero) return;
             try
             {
                 // Only call ShowWindow when actually minimized to taskbar; calling ShowWindow on a maximized/snapped
@@ -2225,18 +2346,134 @@ namespace AgentIsland
             }
             catch (Exception ex)
             {
-                Log("FocusAntigravity ERROR: " + ex.Message);
+                Log("ActivateWindowSafely ERROR: " + ex.Message);
             }
+        }
+
+        private IntPtr FocusAntigravityWindow(long targetHwndHint, string sessionHint, string projectHint)
+        {
+            uint myPid = (uint)Process.GetCurrentProcess().Id;
+
+            // Priority 1: Exact ancestor HWND recorded by island-hook.exe
+            if (targetHwndHint != 0)
+            {
+                IntPtr cand = new IntPtr(targetHwndHint);
+                if (IsWindow(cand) && IsWindowVisible(cand))
+                {
+                    uint pid;
+                    GetWindowThreadProcessId(cand, out pid);
+                    if (pid != myPid)
+                    {
+                        try
+                        {
+                            using (var p = Process.GetProcessById((int)pid))
+                            {
+                                string pname = p.ProcessName ?? "";
+                                if (pname.IndexOf("Antigravity", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                    string.Equals(pname, "jetski", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    ActivateWindowSafely(cand);
+                                    return cand;
+                                }
+                            }
+                        }
+                        catch { }
+                    }
+                }
+            }
+
+            // Priority 2 & 3: Multi-window Antigravity title match (session title -> project name -> first window)
+            string sHint = (sessionHint ?? "").Trim();
+            string pHint = (projectHint ?? "").Trim();
+            if (string.Equals(pHint, "Antigravity", StringComparison.OrdinalIgnoreCase)) pHint = "";
+
+            IntPtr sessionTitleMatch = IntPtr.Zero;
+            IntPtr projectTitleMatch = IntPtr.Zero;
+            IntPtr foundAppExe = IntPtr.Zero;
+            IntPtr foundIdeExe = IntPtr.Zero;
+
+            EnumWindows((hWnd, lParam) =>
+            {
+                if (!IsWindowVisible(hWnd)) return true;
+
+                uint pid;
+                GetWindowThreadProcessId(hWnd, out pid);
+                if (pid == myPid) return true;
+
+                int len = GetWindowTextLength(hWnd);
+                if (len <= 0) return true;
+
+                try
+                {
+                    using (var p = Process.GetProcessById((int)pid))
+                    {
+                        string pname = p.ProcessName ?? "";
+                        bool isPrimaryAgy = string.Equals(pname, "Antigravity", StringComparison.OrdinalIgnoreCase) ||
+                                            string.Equals(pname, "jetski", StringComparison.OrdinalIgnoreCase);
+                        bool isAnyAgy = isPrimaryAgy || pname.IndexOf("Antigravity", StringComparison.OrdinalIgnoreCase) >= 0;
+                        if (!isAnyAgy) return true;
+
+                        var sb = new StringBuilder(len + 1);
+                        GetWindowText(hWnd, sb, sb.Capacity);
+                        string titleText = sb.ToString();
+
+                        if (sessionTitleMatch == IntPtr.Zero && !string.IsNullOrEmpty(sHint) &&
+                            titleText.IndexOf(sHint, StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            sessionTitleMatch = hWnd;
+                            if (isPrimaryAgy) return false;
+                        }
+                        if (projectTitleMatch == IntPtr.Zero && !string.IsNullOrEmpty(pHint) &&
+                            titleText.IndexOf(pHint, StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            projectTitleMatch = hWnd;
+                        }
+                        if (isPrimaryAgy && foundAppExe == IntPtr.Zero) foundAppExe = hWnd;
+                        if (!isPrimaryAgy && foundIdeExe == IntPtr.Zero) foundIdeExe = hWnd;
+                    }
+                }
+                catch { }
+
+                return true;
+            }, IntPtr.Zero);
+
+            IntPtr target = sessionTitleMatch != IntPtr.Zero ? sessionTitleMatch
+                : (projectTitleMatch != IntPtr.Zero ? projectTitleMatch
+                : (foundAppExe != IntPtr.Zero ? foundAppExe : foundIdeExe));
+            if (target == IntPtr.Zero)
+            {
+                Log("FocusAntigravity: no Antigravity.exe visible window found");
+                return IntPtr.Zero;
+            }
+
+            ActivateWindowSafely(target);
             return target;
         }
 
-        private IntPtr FocusTerminalWindow(string projectHint)
+        private IntPtr FocusTerminalWindow(long targetHwndHint, string projectHint)
         {
-            string[] preferredProcs = new[] { "WindowsTerminal", "wezterm-gui", "alacritty", "Code", "pwsh", "powershell", "cmd" };
+            uint myPid = (uint)Process.GetCurrentProcess().Id;
+
+            // Priority 1: Exact ancestor HWND recorded via parent-PID walk in island-hook.exe
+            if (targetHwndHint != 0)
+            {
+                IntPtr cand = new IntPtr(targetHwndHint);
+                if (IsWindow(cand) && IsWindowVisible(cand))
+                {
+                    uint pid;
+                    GetWindowThreadProcessId(cand, out pid);
+                    if (pid != myPid)
+                    {
+                        ActivateWindowSafely(cand);
+                        return cand;
+                    }
+                }
+            }
+
+            string[] preferredProcs = new[] { "WindowsTerminal", "wezterm-gui", "alacritty", "Code", "Cursor", "pwsh", "powershell", "cmd" };
             IntPtr[] matches = new IntPtr[preferredProcs.Length];
             IntPtr titleMatched = IntPtr.Zero;
             string hint = (projectHint ?? "").Trim();
-            uint myPid = (uint)Process.GetCurrentProcess().Id;
 
             EnumWindows((hWnd, lParam) =>
             {
@@ -2291,28 +2528,7 @@ namespace AgentIsland
             }
             if (target == IntPtr.Zero) return IntPtr.Zero;
 
-            try
-            {
-                if (IsIconic(target))
-                {
-                    ShowWindow(target, SW_RESTORE);
-                }
-                IntPtr fg = GetForegroundWindow();
-                uint fgPid;
-                uint fgThread = fg != IntPtr.Zero ? GetWindowThreadProcessId(fg, out fgPid) : 0;
-                uint curThread = GetCurrentThreadId();
-                if (fgThread != 0 && fgThread != curThread)
-                {
-                    AttachThreadInput(curThread, fgThread, true);
-                    SetForegroundWindow(target);
-                    AttachThreadInput(curThread, fgThread, false);
-                }
-                else
-                {
-                    SetForegroundWindow(target);
-                }
-            }
-            catch { }
+            ActivateWindowSafely(target);
             return target;
         }
 
@@ -2334,7 +2550,9 @@ namespace AgentIsland
             if (string.Equals(src, "ClaudeCode", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(src, "Codex", StringComparison.OrdinalIgnoreCase))
             {
-                IntPtr termHwnd = FocusTerminalWindow(targetSession.Project ?? targetSession.SessionName);
+                // Release any pending live PermissionRequest hook immediately so the terminal prompt appears right away
+                ReleasePendingDecision(targetSession);
+                IntPtr termHwnd = FocusTerminalWindow(targetSession.TargetHwnd, targetSession.Project ?? targetSession.SessionName);
                 if (termHwnd == IntPtr.Zero)
                 {
                     Log("FocusTerminal FAILED: no supported terminal window found");
@@ -2343,6 +2561,8 @@ namespace AgentIsland
                         : "未检测到已打开的终端窗口，已保留通知");
                     return;
                 }
+                Log("FocusTerminal OK | hwnd=0x" + termHwnd.ToInt64().ToString("X")
+                    + " | exact=" + (targetSession.TargetHwnd != 0 && termHwnd.ToInt64() == targetSession.TargetHwnd));
                 ArchiveAndRemoveSession(focusId);
                 UpdateTrayTooltip();
                 PushStateToUi(false, null);
@@ -2357,7 +2577,7 @@ namespace AgentIsland
                 return;
             }
 
-            IntPtr targetHwnd = FocusAntigravityWindow();
+            IntPtr targetHwnd = FocusAntigravityWindow(targetSession.TargetHwnd, targetSession.SessionName, targetSession.Project);
             if (targetHwnd == IntPtr.Zero)
             {
                 Log("FocusAntigravity FAILED: window not found, keeping alert");
@@ -2939,6 +3159,46 @@ namespace AgentIsland
                     string.Format("ingested={0}/30 in {1}ms | fleet={2} | all={3} | ccFilter={4}",
                         _sessions.Count, stressSw.ElapsedMilliseconds, fleetCompact, planeAll30, planeFiltered10));
 
+                // 3.8 In-Island Allow/Deny bidirectional decision bus E2E test
+                _sessions.Clear();
+                string decReqId = "st-live-dec-01";
+                string decFile = Path.Combine(_decisionDir, decReqId + ".json");
+                if (File.Exists(decFile)) File.Delete(decFile);
+                var livePermEvt = new Dictionary<string, object>
+                {
+                    { "source", "ClaudeCode" },
+                    { "kind", "needs_approval" },
+                    { "level", 3 },
+                    { "conversationId", "cc-live-perm" },
+                    { "sessionName", "api-server" },
+                    { "project", "api-server" },
+                    { "title", "待批准权限" },
+                    { "summary", "请求批准 Bash：npm test" },
+                    { "requestId", decReqId },
+                    { "canDecide", true },
+                    { "decisionTimeoutMs", 30000 },
+                    { "targetHwnd", 0 },
+                    { "timestamp", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }
+                };
+                File.WriteAllText(Path.Combine(_inboxDir, "live-perm-test.json"), _json.Serialize(livePermEvt), new UTF8Encoding(false));
+                DrainInbox();
+                await Task.Delay(320);
+                string decBtnsJson = UnquoteJsString(await _coreWebView.ExecuteScriptAsync(
+                    "JSON.stringify({hasAllow:!!document.querySelector('[data-action=\"agy-decide\"][data-decision=\"allow\"]'),hasDeny:!!document.querySelector('[data-action=\"agy-decide\"][data-decision=\"deny\"]')})"
+                ));
+                await _coreWebView.ExecuteScriptAsync("(function(){var b=document.querySelector('[data-action=\"agy-decide\"][data-decision=\"allow\"]');if(b)b.click();})()");
+                await Task.Delay(250);
+                bool decFileWritten = File.Exists(decFile);
+                string decFileContent = decFileWritten ? File.ReadAllText(decFile, Encoding.UTF8) : "";
+                bool transitionedWorking = _sessions.ContainsKey("cc-live-perm") && _sessions["cc-live-perm"].Kind == "working";
+                bool liveDecOk = decBtnsJson.Contains("\"hasAllow\":true")
+                    && decBtnsJson.Contains("\"hasDeny\":true")
+                    && decFileWritten
+                    && decFileContent.Contains("\"decision\":\"allow\"")
+                    && transitionedWorking;
+                record("in_island_allow_deny_decision_bus", liveDecOk,
+                    string.Format("btns={0} fileWritten={1} workingAfterAllow={2}", decBtnsJson, decFileWritten, transitionedWorking));
+
                 // 4. Frontend JS error check
                 string jsErrJson = await _coreWebView.ExecuteScriptAsync("JSON.stringify(window.__diagErrors || [])");
                 string jsErrUnquoted = UnquoteJsString(jsErrJson);
@@ -3188,6 +3448,11 @@ namespace AgentIsland
             {
                 e.Cancel = true;
                 return;
+            }
+            // Immediately release any live waiting PermissionRequest hooks back to their terminals on exit
+            foreach (var item in _sessions.Values.ToList())
+            {
+                ReleasePendingDecision(item);
             }
             if (_hotkeysRegistered)
             {

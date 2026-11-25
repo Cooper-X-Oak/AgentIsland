@@ -1498,7 +1498,27 @@
           ? `<div class="toast-line">⚠ ${escapeHtml(state.toastText)}</div>`
           : "";
 
-        renderKey = `agy-${state.resolvedLang}-${item.id}-${item.source}-${item.kind}-${sessionTitle}-${subMeta}-${displaySummary}-${idx}-${state.alerts.length}-${waitText}-${state.health.alertActive}-${state.copyTip}-${state.toastText}`;
+        renderKey = `agy-${state.resolvedLang}-${item.id}-${item.source}-${item.kind}-${!!item.canDecide}-${sessionTitle}-${subMeta}-${displaySummary}-${idx}-${state.alerts.length}-${waitText}-${state.health.alertActive}-${state.copyTip}-${state.toastText}`;
+        const actionRowHtml = item.canDecide
+          ? `<div class="actions">
+              <div class="btn-group">
+                <button class="btn" style="background:#22c55e;color:#052e16" data-action="agy-decide" data-decision="allow" data-id="${escapeHtml(item.id)}">${isEn() ? "Allow ✓" : "允许 ✓"}</button>
+                <button class="btn" style="background:rgba(239,68,68,0.2);color:#fca5a5;border:1px solid rgba(239,68,68,0.45)" data-action="agy-decide" data-decision="deny" data-id="${escapeHtml(item.id)}">${isEn() ? "Deny ✕" : "拒绝 ✕"}</button>
+              </div>
+              <div class="btn-group">
+                ${nextBtn}
+                <button class="btn btn-ghost" data-action="agy-focus" data-id="${escapeHtml(item.id)}">${isEn() ? "Terminal ↗" : "终端 ↗"}</button>
+              </div>
+            </div>`
+          : `<div class="actions">
+              <button class="btn" style="background:${st.color};color:${st.textColor}" data-action="agy-focus" data-id="${escapeHtml(item.id)}">
+                ${focusLabel}
+              </button>
+              <div class="btn-group">
+                ${nextBtn}
+                <button class="btn btn-ghost" data-action="agy-dismiss" data-id="${escapeHtml(item.id)}">${isEn() ? "Dismiss" : "知道了"}</button>
+              </div>
+            </div>`;
         html = `
           <div class="card${enterCls}">
             <div class="card-top">
@@ -1519,15 +1539,7 @@
               <div class="summary">${escapeHtml(displaySummary)}</div>
               ${toastHtml}
             </div>
-            <div class="actions">
-              <button class="btn" style="background:${st.color};color:${st.textColor}" data-action="agy-focus" data-id="${escapeHtml(item.id)}">
-                ${focusLabel}
-              </button>
-              <div class="btn-group">
-                ${nextBtn}
-                <button class="btn btn-ghost" data-action="agy-dismiss" data-id="${escapeHtml(item.id)}">${isEn() ? "Dismiss" : "知道了"}</button>
-              </div>
-            </div>
+            ${actionRowHtml}
           </div>`;
       } else if (state.view === "health") {
         mainIsland.classList.add("glow-green");
@@ -1930,6 +1942,15 @@
           armAutoCollapse(60000);
           postHost({ type: "agy_focus", id });
           break;
+        case "agy-decide": {
+          const decision = target.getAttribute("data-decision") || "fallback";
+          state.alerts = state.alerts.filter(a => a.id !== id);
+          if (state.activeAlertId === id) state.activeAlertId = "";
+          postHost({ type: "agy_decide", id, decision });
+          resolveAutoView(false, "");
+          render(true);
+          break;
+        }
         case "agy-dismiss":
           state.alerts = state.alerts.filter(a => a.id !== id);
           if (state.activeAlertId === id) state.activeAlertId = "";

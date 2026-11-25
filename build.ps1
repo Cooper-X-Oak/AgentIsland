@@ -69,14 +69,14 @@ if (-not (Test-Path $CoreDllLib) -or -not (Test-Path $LoaderDllLib)) {
     Remove-Item $nupkg, $extractDir -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# 2. Stop running AgentIsland before overwriting DLLs or binaries
+Get-Process -Name "AgentIsland" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Sleep -Milliseconds 350
+
 $CoreDll = Join-Path $BinDir "Microsoft.Web.WebView2.Core.dll"
 $LoaderDll = Join-Path $BinDir "WebView2Loader.dll"
 Copy-Item $CoreDllLib $CoreDll -Force
 Copy-Item $LoaderDllLib $LoaderDll -Force
-
-# 2. Stop running AgentIsland before overwriting binary
-Get-Process -Name "AgentIsland" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-Start-Sleep -Milliseconds 250
 
 # 3. Compile Antigravity hook forwarder (island-hook.exe)
 $IconPath = Join-Path $Root "assets\app.ico"
