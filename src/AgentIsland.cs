@@ -224,6 +224,64 @@ namespace AgentIsland
             public uint dwTime;
         }
 
+        [StructLayout(LayoutKind.Sequential)]
+        private struct RECT
+        {
+            public int Left;
+            public int Top;
+            public int Right;
+            public int Bottom;
+        }
+
+        private const uint INPUT_KEYBOARD = 1;
+        private const uint KEYEVENTF_KEYUP = 0x0002;
+        private const ushort VK_CONTROL = 0x11;
+        private const ushort VK_RETURN = 0x0D;
+        private const ushort VK_A = 0x41;
+        private const ushort VK_K = 0x4B;
+        private const ushort VK_V = 0x56;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct INPUT
+        {
+            public uint type;
+            public InputUnion U;
+        }
+
+        [StructLayout(LayoutKind.Explicit)]
+        private struct InputUnion
+        {
+            [FieldOffset(0)] public MOUSEINPUT mi;
+            [FieldOffset(0)] public KEYBDINPUT ki;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct MOUSEINPUT
+        {
+            public int dx;
+            public int dy;
+            public uint mouseData;
+            public uint dwFlags;
+            public uint time;
+            public IntPtr dwExtraInfo;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct KEYBDINPUT
+        {
+            public ushort wVk;
+            public ushort wScan;
+            public uint dwFlags;
+            public uint time;
+            public IntPtr dwExtraInfo;
+        }
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
+
+        [DllImport("user32.dll")]
+        private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+
         private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
         [DllImport("dcomp.dll", PreserveSig = true)]
@@ -2532,12 +2590,20 @@ namespace AgentIsland
             return target;
         }
 
+        private bool _jumpInFlight = false;
+
         private void HandleFocusAlert(string focusId)
         {
             SessionItem targetSession = null;
+            bool isFromHistory = false;
             if (!string.IsNullOrEmpty(focusId))
             {
                 _sessions.TryGetValue(focusId, out targetSession);
+                if (targetSession == null)
+                {
+                    targetSession = _recentHistory.FirstOrDefault(h => h.ConversationId == focusId);
+                    isFromHistory = (targetSession != null);
+                }
             }
             if (targetSession == null)
             {
@@ -2546,6 +2612,7 @@ namespace AgentIsland
                 return;
             }
 
+            bool isWorkingSession = string.Equals(targetSession.Kind, "working", StringComparison.OrdinalIgnoreCase);
             string src = targetSession.Source ?? "antigravity";
             if (string.Equals(src, "ClaudeCode", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(src, "Codex", StringComparison.OrdinalIgnoreCase))
@@ -2563,7 +2630,7 @@ namespace AgentIsland
                 }
                 Log("FocusTerminal OK | hwnd=0x" + termHwnd.ToInt64().ToString("X")
                     + " | exact=" + (targetSession.TargetHwnd != 0 && termHwnd.ToInt64() == targetSession.TargetHwnd));
-                ArchiveAndRemoveSession(focusId);
+                if (!isWorkingSession && !isFromHistory) ArchiveAndRemoveSession(focusId);
                 UpdateTrayTooltip();
                 PushStateToUi(false, null);
                 return;
@@ -2571,7 +2638,7 @@ namespace AgentIsland
 
             if (!string.Equals(src, "antigravity", StringComparison.OrdinalIgnoreCase))
             {
-                ArchiveAndRemoveSession(focusId);
+                if (!isWorkingSession && !isFromHistory) ArchiveAndRemoveSession(focusId);
                 UpdateTrayTooltip();
                 PushStateToUi(false, null);
                 return;
@@ -2587,12 +2654,313 @@ namespace AgentIsland
                 return;
             }
 
-            Log("FocusAntigravity OK | hwnd=0x" + targetHwnd.ToInt64().ToString("X")
-                + " | session=" + (targetSession.SessionName ?? targetSession.Project ?? "")
-                + " (safe focus-only, zero synthetic keystrokes)");
-            ArchiveAndRemoveSession(focusId);
+            if (!isWorkingSession && !isFromHistory) ArchiveAndRemoveSession(focusId);
             UpdateTrayTooltip();
             PushStateToUi(false, null);
+            GuardedJumpToAntigravityConversation(targetHwnd, targetSession);
+        }
+
+        private static string ReadWindowTitle(IntPtr hWnd)
+        {
+            if (hWnd == IntPtr.Zero) return "";
+            try
+            {
+                int len = GetWindowTextLength(hWnd);
+                if (len <= 0) return "";
+                var sb = new StringBuilder(len + 1);
+                GetWindowText(hWnd, sb, sb.Capacity);
+                return sb.ToString();
+            }
+            catch { return ""; }
+        }
+
+        internal static bool IsWindowAlreadyOnSession(string windowTitle, string sessionName)
+        {
+            string wt = (windowTitle ?? "").Trim();
+            string sn = (sessionName ?? "").Trim();
+            if (wt.Length == 0 || sn.Length == 0) return false;
+
+            // Antigravity window title format: "<Conversation Title> - <Project / Context>"
+            int sepIdx = wt.IndexOf(" - ", StringComparison.Ordinal);
+            string activeTitle = sepIdx > 0 ? wt.Substring(0, sepIdx).Trim() : wt;
+            if (string.Equals(activeTitle, sn, StringComparison.OrdinalIgnoreCase)) return true;
+
+            string aClean = activeTitle.TrimEnd('\u2026', '.', ' ');
+            string sClean = sn.TrimEnd('\u2026', '.', ' ');
+            if (aClean.Length >= 4 && sClean.Length >= 4 &&
+                (aClean.StartsWith(sClean, StringComparison.OrdinalIgnoreCase) ||
+                 sClean.StartsWith(aClean, StringComparison.OrdinalIgnoreCase)))
+            {
+                return true;
+            }
+            return false;
+        }
+
+        private static byte[] CaptureWindowCenterSample(IntPtr hWnd)
+        {
+            try
+            {
+                RECT rc;
+                if (!GetWindowRect(hWnd, out rc)) return null;
+                int w = rc.Right - rc.Left;
+                int h = rc.Bottom - rc.Top;
+                if (w < 300 || h < 260) return null;
+
+                // Sample upper-center modal zone BELOW our 36px compact pill (y: 16%..62%, x: 20%..80%)
+                int sx = rc.Left + (int)(w * 0.20);
+                int sy = rc.Top + (int)(h * 0.16);
+                int sw = Math.Max(120, (int)(w * 0.60));
+                int sh = Math.Max(100, (int)(h * 0.46));
+
+                const int sampleW = 96;
+                const int sampleH = 64;
+                using (var full = new Bitmap(sw, sh, PixelFormat.Format24bppRgb))
+                using (var gFull = Graphics.FromImage(full))
+                {
+                    gFull.CopyFromScreen(sx, sy, 0, 0, new Size(sw, sh), CopyPixelOperation.SourceCopy);
+                    using (var small = new Bitmap(sampleW, sampleH, PixelFormat.Format24bppRgb))
+                    using (var gSmall = Graphics.FromImage(small))
+                    {
+                        gSmall.InterpolationMode = InterpolationMode.Bilinear;
+                        gSmall.DrawImage(full, 0, 0, sampleW, sampleH);
+                        var bits = small.LockBits(new Rectangle(0, 0, sampleW, sampleH), ImageLockMode.ReadOnly, PixelFormat.Format24bppRgb);
+                        try
+                        {
+                            int len = Math.Abs(bits.Stride) * sampleH;
+                            byte[] buf = new byte[len];
+                            Marshal.Copy(bits.Scan0, buf, 0, len);
+                            return buf;
+                        }
+                        finally
+                        {
+                            small.UnlockBits(bits);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        internal static double ComputeFrameDiffRatio(byte[] a, byte[] b)
+        {
+            if (a == null || b == null || a.Length == 0 || a.Length != b.Length) return 0.0;
+            int totalPixels = a.Length / 3;
+            if (totalPixels <= 0) return 0.0;
+            int changed = 0;
+            for (int i = 0; i + 2 < a.Length; i += 3)
+            {
+                int diff = Math.Abs(a[i] - b[i]) + Math.Abs(a[i + 1] - b[i + 1]) + Math.Abs(a[i + 2] - b[i + 2]);
+                if (diff > 24) changed++;
+            }
+            return (double)changed / totalPixels;
+        }
+
+        private static bool IsProcessStillForeground(IntPtr targetHwnd)
+        {
+            IntPtr fgNow = GetForegroundWindow();
+            if (fgNow == IntPtr.Zero) return false;
+            uint fgPid, targetPid;
+            GetWindowThreadProcessId(fgNow, out fgPid);
+            GetWindowThreadProcessId(targetHwnd, out targetPid);
+            return fgPid != 0 && fgPid == targetPid;
+        }
+
+        private async void GuardedJumpToAntigravityConversation(IntPtr targetHwnd, SessionItem session)
+        {
+            if (targetHwnd == IntPtr.Zero || session == null) return;
+            if (_jumpInFlight)
+            {
+                Log("GuardedJump SKIP_IN_FLIGHT");
+                return;
+            }
+
+            // Guard 2: Require an EXACT real conversation title (never search with generic/summary fallbacks)
+            string exactTitle = CleanSearchPhrase(session.SessionName);
+            if (exactTitle.Length < 2 ||
+                string.Equals(exactTitle, "Antigravity", StringComparison.OrdinalIgnoreCase) ||
+                IsGenericFallbackPhrase(exactTitle))
+            {
+                Log("GuardedJump SKIP_NO_EXACT_TITLE | sessionName=" + (session.SessionName ?? "") + " (focused window only)");
+                return;
+            }
+
+            // Guard 1: Already on the target session? Zero keystrokes! Protects active approval cards!
+            string beforeTitle = ReadWindowTitle(targetHwnd);
+            if (IsWindowAlreadyOnSession(beforeTitle, exactTitle))
+            {
+                Log("GuardedJump SKIP_ALREADY_ON_SESSION | winTitle=" + beforeTitle + " | target=" + exactTitle);
+                return;
+            }
+
+            _jumpInFlight = true;
+            bool hadTextClipboard = false;
+            string savedClipboard = null;
+            try
+            {
+                // Let AgentIsland collapse back to 36px compact pill & Antigravity settle in foreground
+                await Task.Delay(170);
+                if (!IsProcessStillForeground(targetHwnd))
+                {
+                    Log("GuardedJump ABORT_NOT_FOREGROUND");
+                    return;
+                }
+
+                // Re-check Guard 1 after focus settles
+                beforeTitle = ReadWindowTitle(targetHwnd);
+                if (IsWindowAlreadyOnSession(beforeTitle, exactTitle))
+                {
+                    Log("GuardedJump SKIP_ALREADY_ON_SESSION_POST_FOCUS | winTitle=" + beforeTitle);
+                    return;
+                }
+
+                // Gate 1 (Visual Loop): Capture center BEFORE Ctrl+K -> send Ctrl+K -> verify modal actually opened!
+                byte[] snapBeforeK = CaptureWindowCenterSample(targetHwnd);
+                if (snapBeforeK == null)
+                {
+                    Log("GuardedJump ABORT_CAPTURE_FAILED");
+                    return;
+                }
+
+                SendChord(VK_CONTROL, VK_K);
+
+                double gate1Diff = 0.0;
+                bool gate1Passed = false;
+                for (int attempt = 0; attempt < 8; attempt++)
+                {
+                    await Task.Delay(65);
+                    if (!IsProcessStillForeground(targetHwnd))
+                    {
+                        Log("GuardedJump ABORT_LOST_FOCUS_IN_GATE1");
+                        return;
+                    }
+                    byte[] snapAfterK = CaptureWindowCenterSample(targetHwnd);
+                    gate1Diff = ComputeFrameDiffRatio(snapBeforeK, snapAfterK);
+                    if (gate1Diff >= 0.030)
+                    {
+                        gate1Passed = true;
+                        break;
+                    }
+                }
+
+                if (!gate1Passed)
+                {
+                    Log(string.Format("GuardedJump ABORT_GATE1_PICKER_NOT_OPENED | diff={0:F4} | target={1} (zero paste/enter sent)", gate1Diff, exactTitle));
+                    return;
+                }
+
+                // Backup clipboard only after Gate 1 confirmed picker is open
+                try
+                {
+                    if (Clipboard.ContainsText())
+                    {
+                        hadTextClipboard = true;
+                        savedClipboard = Clipboard.GetText();
+                    }
+                }
+                catch { }
+
+                await Task.Delay(60);
+                byte[] snapBeforePaste = CaptureWindowCenterSample(targetHwnd);
+
+                // Clear any leftover input via Ctrl+A, then paste exact conversation title
+                Clipboard.SetText(exactTitle);
+                SendChord(VK_CONTROL, VK_A);
+                await Task.Delay(35);
+                SendChord(VK_CONTROL, VK_V);
+
+                // Gate 2 (Visual Loop): Verify picker input & filtered list actually changed, then wait to settle!
+                double gate2Diff = 0.0;
+                bool gate2Passed = false;
+                for (int attempt = 0; attempt < 9; attempt++)
+                {
+                    await Task.Delay(75);
+                    if (!IsProcessStillForeground(targetHwnd))
+                    {
+                        Log("GuardedJump ABORT_LOST_FOCUS_IN_GATE2");
+                        return;
+                    }
+                    byte[] snapAfterPaste = CaptureWindowCenterSample(targetHwnd);
+                    gate2Diff = ComputeFrameDiffRatio(snapBeforePaste, snapAfterPaste);
+                    if (gate2Diff >= 0.0035)
+                    {
+                        gate2Passed = true;
+                        break;
+                    }
+                }
+
+                if (!gate2Passed)
+                {
+                    Log(string.Format("GuardedJump ABORT_GATE2_LIST_NOT_FILTERED | gate1={0:F4} gate2={1:F4} | target={2} (zero enter sent)", gate1Diff, gate2Diff, exactTitle));
+                    return;
+                }
+
+                // Let async fuzzy filter stabilize before pressing Enter
+                await Task.Delay(160);
+                if (!IsProcessStillForeground(targetHwnd))
+                {
+                    Log("GuardedJump ABORT_LOST_FOCUS_BEFORE_ENTER");
+                    return;
+                }
+
+                SendSingleKey(VK_RETURN);
+                await Task.Delay(260);
+                string afterTitle = ReadWindowTitle(targetHwnd);
+                bool switched = IsWindowAlreadyOnSession(afterTitle, exactTitle);
+                Log(string.Format("GuardedJump DONE | target={0} | gate1={1:F4} gate2={2:F4} | switched={3} | afterTitle={4}",
+                    exactTitle, gate1Diff, gate2Diff, switched, afterTitle));
+            }
+            catch (Exception ex)
+            {
+                Log("GuardedJump ERROR: " + ex.Message);
+            }
+            finally
+            {
+                if (hadTextClipboard && savedClipboard != null)
+                {
+                    try { Clipboard.SetText(savedClipboard); } catch { }
+                }
+                _jumpInFlight = false;
+            }
+        }
+
+        private static void SendChord(ushort modVk, ushort keyVk)
+        {
+            var inputs = new INPUT[4];
+            inputs[0] = MakeKeyInput(modVk, false);
+            inputs[1] = MakeKeyInput(keyVk, false);
+            inputs[2] = MakeKeyInput(keyVk, true);
+            inputs[3] = MakeKeyInput(modVk, true);
+            SendInput((uint)inputs.Length, inputs, Marshal.SizeOf(typeof(INPUT)));
+        }
+
+        private static void SendSingleKey(ushort vk)
+        {
+            var inputs = new INPUT[2];
+            inputs[0] = MakeKeyInput(vk, false);
+            inputs[1] = MakeKeyInput(vk, true);
+            SendInput((uint)inputs.Length, inputs, Marshal.SizeOf(typeof(INPUT)));
+        }
+
+        private static INPUT MakeKeyInput(ushort vk, bool keyUp)
+        {
+            return new INPUT
+            {
+                type = INPUT_KEYBOARD,
+                U = new InputUnion
+                {
+                    ki = new KEYBDINPUT
+                    {
+                        wVk = vk,
+                        wScan = 0,
+                        dwFlags = keyUp ? KEYEVENTF_KEYUP : 0,
+                        time = 0,
+                        dwExtraInfo = IntPtr.Zero
+                    }
+                }
+            };
         }
 
         // ==================== Settings & External Actions Persistence ====================
@@ -2737,10 +3105,22 @@ namespace AgentIsland
                 record("search_query_extraction", extractedQ == "Help debug Cloudflare Wo" && titleQ == "灵动岛" && genericBlocked == "",
                     "shortFallback=" + extractedQ + " | titleFirst=" + titleQ + " | genericBlocked=" + (genericBlocked == ""));
 
-                // Guardrail: verify zero synthetic SendInput keystroke injection exists on this host
-                bool noSendInputMethod = typeof(IslandForm).GetMethod("SendInput", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public) == null
-                    && typeof(IslandForm).GetMethod("JumpToAntigravityConversation", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public) == null;
-                record("safe_focus_zero_key_injection", noSendInputMethod, "noSendInput=" + noSendInputMethod);
+                // Guardrails for 4-state guarded single-window jump (title match + visual modal diff math)
+                bool alreadyTitleOk = IsWindowAlreadyOnSession("灵动岛 - Outside of Project ...", "灵动岛")
+                    && !IsWindowAlreadyOnSession("灵动岛 - Outside of Project ...", "GAMESTUDIO")
+                    && IsWindowAlreadyOnSession("FHS Deployment Data Repo... - fhs-studio", "FHS Deployment Data Report")
+                    && !IsWindowAlreadyOnSession("AI Studio - Work", "AI");
+                record("guarded_jump_already_on_session", alreadyTitleOk, "titleGuardOk=" + alreadyTitleOk);
+
+                byte[] frameA = new byte[96 * 64 * 3];
+                byte[] frameB = new byte[96 * 64 * 3];
+                byte[] frameModal = new byte[96 * 64 * 3];
+                for (int fi = 0; fi < 96 * 20 * 3; fi++) frameModal[fi] = 180;
+                double sameDiff = ComputeFrameDiffRatio(frameA, frameB);
+                double modalDiff = ComputeFrameDiffRatio(frameA, frameModal);
+                bool visualGateOk = (sameDiff == 0.0) && (modalDiff >= 0.25);
+                record("guarded_jump_visual_gate_math", visualGateOk,
+                    string.Format("sameDiff={0:F4} modalDiff={1:F4}", sameDiff, modalDiff));
 
                 // 2.5 Test Auto-Dismiss when Antigravity annotation shows user viewed the conversation
                 string fakeAnn = Path.Combine(_selfTestDir, "viewed-conv.pbtxt");
@@ -3139,7 +3519,7 @@ namespace AgentIsland
                 // Open Agent Plane -> verify all 30 items rendered & filter by ClaudeCode narrows to 10!
                 SendCommandToUi("open_overview");
                 await Task.Delay(280);
-                string planeAll30 = UnquoteJsString(await _coreWebView.ExecuteScriptAsync("JSON.stringify({rows:document.querySelectorAll('.ov-item').length, h:Math.round(document.getElementById('main-island').getBoundingClientRect().height), fits:document.getElementById('main-island').getBoundingClientRect().bottom <= window.innerHeight - 16})"));
+                string planeAll30 = UnquoteJsString(await _coreWebView.ExecuteScriptAsync("JSON.stringify({rows:document.querySelectorAll('.ov-item').length, jumpRows:document.querySelectorAll('.ov-item [data-action=\"agy-focus\"], .ov-item[data-action=\"agy-focus\"]').length, h:Math.round(document.getElementById('main-island').getBoundingClientRect().height), fits:document.getElementById('main-island').getBoundingClientRect().bottom <= window.innerHeight - 16})"));
                 await _coreWebView.ExecuteScriptAsync("(function(){var b=document.querySelector('[data-action=\"set-plane-filter\"][data-val=\"ClaudeCode\"]');if(b)b.click();})()");
                 await Task.Delay(180);
                 string planeFiltered10 = UnquoteJsString(await _coreWebView.ExecuteScriptAsync("JSON.stringify({rows:document.querySelectorAll('.ov-item').length})"));
@@ -3153,7 +3533,7 @@ namespace AgentIsland
 
                 bool stress30Ok = zeroDrop30
                     && fleetCompact.Contains("\"hasFleet\":true")
-                    && planeAll30.Contains("\"rows\":30") && planeAll30.Contains("\"fits\":true")
+                    && planeAll30.Contains("\"rows\":30") && planeAll30.Contains("\"jumpRows\":30") && planeAll30.Contains("\"fits\":true")
                     && planeFiltered10.Contains("\"rows\":10");
                 record("stress_30_agents_fleet_and_filter", stress30Ok,
                     string.Format("ingested={0}/30 in {1}ms | fleet={2} | all={3} | ccFilter={4}",

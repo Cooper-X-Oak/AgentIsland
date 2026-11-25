@@ -70,8 +70,12 @@ if (-not (Test-Path $CoreDllLib) -or -not (Test-Path $LoaderDllLib)) {
 }
 
 # 2. Stop running AgentIsland before overwriting DLLs or binaries
-Get-Process -Name "AgentIsland" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-Start-Sleep -Milliseconds 350
+$running = Get-Process -Name "AgentIsland" -ErrorAction SilentlyContinue
+if ($running) {
+    $running | Stop-Process -Force -ErrorAction SilentlyContinue
+    try { $running | Wait-Process -Timeout 5 -ErrorAction SilentlyContinue } catch {}
+    Start-Sleep -Milliseconds 350
+}
 
 $CoreDll = Join-Path $BinDir "Microsoft.Web.WebView2.Core.dll"
 $LoaderDll = Join-Path $BinDir "WebView2Loader.dll"

@@ -611,6 +611,15 @@
       border-radius: 8px;
       background: rgba(255, 255, 255, 0.04);
       font-size: 11.5px;
+      transition: background 120ms ease;
+    }
+
+    .ov-item.ov-clickable {
+      cursor: pointer;
+    }
+
+    .ov-item.ov-clickable:hover {
+      background: rgba(255, 255, 255, 0.09);
     }
 
     .ov-item-left {
@@ -618,6 +627,15 @@
       align-items: center;
       gap: 6px;
       min-width: 0;
+      flex: 1;
+    }
+
+    .ov-item-left.ov-jump {
+      cursor: pointer;
+    }
+
+    .ov-item-left.ov-jump:hover .ov-item-text {
+      color: #ffffff;
     }
 
     .ov-item-text {
@@ -1490,7 +1508,7 @@
           ? `<button class="btn btn-secondary" data-action="agy-next">${isEn() ? "Next" : "下一条"} (${idx + 1}/${state.alerts.length})</button>`
           : "";
         const focusLabel = (!item.source || item.source === "antigravity")
-          ? (isEn() ? "Focus Antigravity ↗" : "切到 Antigravity ↗")
+          ? (isEn() ? "Jump to Session ↗" : "直达该会话 ↗")
           : ((item.source === "ClaudeCode" || item.source === "Codex")
               ? (isEn() ? "Focus Terminal ↗" : "切到终端 ↗")
               : (isEn() ? "Mark Read ✓" : "标记已读 ✓"));
@@ -1640,13 +1658,13 @@
           const sName = getSessionLabel(a);
           const bLabel = localizeAlertBadge(a, st);
           listHtml += `<div class="ov-item">
-            <div class="ov-item-left"><span class="brand-icon">${getBrandGlyph(a.source, st.color)}</span><span class="ov-item-text"><strong>${escapeHtml(sName)}</strong> · ${escapeHtml(bLabel)} (${formatWait(a.timestamp)})</span></div>
+            <div class="ov-item-left ov-jump" data-action="agy-focus" data-id="${escapeHtml(a.id)}" title="${isEn() ? 'Jump to session' : '点击直达该会话'}"><span class="brand-icon">${getBrandGlyph(a.source, st.color)}</span><span class="ov-item-text"><strong>${escapeHtml(sName)}</strong> · ${escapeHtml(bLabel)} (${formatWait(a.timestamp)})</span></div>
             <button class="switch-chip" data-action="open-agy-pin" data-id="${escapeHtml(a.id)}">${isEn() ? "Open" : "处理"}</button>
           </div>`;
         }
         for (let i = 0; i < visWorking.length; i++) {
           const w = visWorking[i];
-          listHtml += `<div class="ov-item">
+          listHtml += `<div class="ov-item ov-clickable" data-action="agy-focus" data-id="${escapeHtml(w.id)}" title="${isEn() ? 'Jump to running session' : '点击直达运行中会话'}">
             <div class="ov-item-left"><span class="brand-icon brand-pulse">${getBrandGlyph(w.source)}</span><span class="ov-item-text"><strong>${escapeHtml(getSessionLabel(w))}</strong></span></div>
             <span class="wave-bars" aria-hidden="true"><span></span><span></span><span></span></span>
           </div>`;
@@ -1656,7 +1674,7 @@
             const h = state.history[i];
             const hSt = getAlertStyle(h.kind);
             listHtml += `<div class="ov-item">
-              <div class="ov-item-left"><span class="brand-icon">${getBrandGlyph(h.source, "#71717a")}</span><span class="ov-item-text" style="color:#a1a1aa">${isEn() ? "Recent · " : "已看 · "}${escapeHtml(getSessionLabel(h))} · ${escapeHtml(localizeAlertBadge(h, hSt))}</span></div>
+              <div class="ov-item-left ov-jump" data-action="agy-focus" data-id="${escapeHtml(h.id)}" title="${isEn() ? 'Jump back to session' : '点击跳回该会话'}"><span class="brand-icon">${getBrandGlyph(h.source, "#71717a")}</span><span class="ov-item-text" style="color:#a1a1aa">${isEn() ? "Recent · " : "已看 · "}${escapeHtml(getSessionLabel(h))} · ${escapeHtml(localizeAlertBadge(h, hSt))}</span></div>
               <button class="switch-chip" data-action="history-restore" data-id="${escapeHtml(h.id)}">${isEn() ? "Restore" : "恢复"}</button>
             </div>`;
           }
@@ -1937,9 +1955,14 @@
           render(true);
           break;
         case "agy-focus":
-          // Let host confirm window focus before archiving; if window not found, host keeps card & sends toast
-          state.pinned = true;
-          armAutoCollapse(60000);
+          // Collapse cleanly to 36px compact pill first so the expanded panel never obstructs
+          // the host's visual picker check; if focus fails, host sends toast & re-expands cleanly.
+          clearAutoCollapseTimer();
+          state.ctxOpen = false;
+          state.manualHealthOpen = false;
+          state.pinned = false;
+          state.view = "compact";
+          render(true);
           postHost({ type: "agy_focus", id });
           break;
         case "agy-decide": {
