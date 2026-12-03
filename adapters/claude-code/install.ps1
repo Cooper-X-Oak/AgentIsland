@@ -55,7 +55,7 @@ function Add-OrReplaceClaudeHook($Map, [string]$EventName) {
     $Map[$EventName] = @($existing + $entry)
 }
 
-foreach ($ev in @("UserPromptSubmit", "PermissionRequest", "Notification", "Stop", "StopFailure")) {
+foreach ($ev in @("UserPromptSubmit", "PreToolUse", "PermissionRequest", "Notification", "Stop", "StopFailure")) {
     Add-OrReplaceClaudeHook $hooksObj $ev
 }
 

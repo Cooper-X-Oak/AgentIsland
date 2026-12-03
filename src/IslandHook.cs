@@ -303,6 +303,15 @@ namespace AgentIsland
                 title = "思考中";
                 summary = "Claude Code 正在执行任务";
             }
+            else if (string.Equals(ev, "PreToolUse", StringComparison.OrdinalIgnoreCase))
+            {
+                string toolName = GetString(root, "tool_name");
+                if (!IsUserInputToolName(toolName)) return null;
+                kind = "needs_decision";
+                title = "等你输入";
+                string qBrief = ExtractToolInputBrief(root);
+                summary = !string.IsNullOrEmpty(qBrief) ? qBrief : "Claude Code 等待你的选择或输入";
+            }
             else if (string.Equals(ev, "PermissionRequest", StringComparison.OrdinalIgnoreCase))
             {
                 isPermission = true;
@@ -406,6 +415,15 @@ namespace AgentIsland
                 kind = "working";
                 title = "思考中";
                 summary = "Codex 正在执行任务";
+            }
+            else if (string.Equals(ev, "PreToolUse", StringComparison.OrdinalIgnoreCase))
+            {
+                string toolName = GetString(root, "tool_name");
+                if (!IsUserInputToolName(toolName)) return null;
+                kind = "needs_decision";
+                title = "等你输入";
+                string qBrief = ExtractToolInputBrief(root);
+                summary = !string.IsNullOrEmpty(qBrief) ? qBrief : "Codex 等待你的选择或输入";
             }
             else if (string.Equals(ev, "PermissionRequest", StringComparison.OrdinalIgnoreCase))
             {
@@ -908,10 +926,13 @@ namespace AgentIsland
             var ti = tiObj as Dictionary<string, object>;
             if (ti == null) return CleanSnippet(tiObj != null ? tiObj.ToString() : "", 72);
 
-            string[] keys = new[] { "command", "cmd", "file_path", "path", "description", "url" };
+            string qSum = ExtractQuestionsFromArgs(ti);
+            if (!string.IsNullOrEmpty(qSum)) return qSum;
+
+            string[] keys = new[] { "question", "prompt", "message", "command", "cmd", "file_path", "path", "description", "url" };
             foreach (string k in keys)
             {
-                string v = CleanSnippet(GetString(ti, k), 72);
+                string v = CleanSnippet(GetString(ti, k), 96);
                 if (!string.IsNullOrEmpty(v)) return v;
             }
             return "";
@@ -958,10 +979,18 @@ namespace AgentIsland
 
         private static int InferNotificationLevel(string kind)
         {
-            if (kind == "needs_approval") return 3;
-            if (kind == "needs_decision" || kind == "error") return 2;
-            if (kind == "needs_reply") return 1;
+            if (kind == "needs_approval" || kind == "needs_decision") return 3;
+            if (kind == "needs_reply" || kind == "error") return 2;
             return 0;
+        }
+
+        private static bool IsUserInputToolName(string toolName)
+        {
+            if (string.IsNullOrEmpty(toolName)) return false;
+            return string.Equals(toolName, "ask_question", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(toolName, "request_user_input", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(toolName, "ask_user_question", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(toolName, "AskUserQuestion", StringComparison.OrdinalIgnoreCase);
         }
 
         private static string ExtractToolCallName(Dictionary<string, object> root)
@@ -985,6 +1014,21 @@ namespace AgentIsland
             var args = argsObj as Dictionary<string, object>;
             if (args == null) return "";
 
+            string fromQuestions = ExtractQuestionsFromArgs(args);
+            if (!string.IsNullOrEmpty(fromQuestions)) return fromQuestions;
+
+            string[] fallbackKeys = new[] { "question", "prompt", "message", "title" };
+            foreach (string k in fallbackKeys)
+            {
+                string v = CleanSnippet(GetString(args, k), 115);
+                if (!string.IsNullOrEmpty(v)) return v;
+            }
+            return "";
+        }
+
+        private static string ExtractQuestionsFromArgs(Dictionary<string, object> args)
+        {
+            if (args == null) return "";
             object qObj;
             if (!args.TryGetValue("questions", out qObj)) return "";
 
@@ -998,6 +1042,7 @@ namespace AgentIsland
                 if (qDict != null)
                 {
                     string qText = CleanSnippet(GetString(qDict, "question"), 76);
+                    if (string.IsNullOrEmpty(qText)) qText = CleanSnippet(GetString(qDict, "header"), 76);
                     if (!string.IsNullOrEmpty(qText))
                     {
                         string optPreview = ExtractOptionPreview(qDict);

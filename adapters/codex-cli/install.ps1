@@ -54,7 +54,7 @@ function Add-OrReplaceCodexHook($Map, [string]$EventName) {
     $Map[$EventName] = @($existing + $entry)
 }
 
-foreach ($ev in @("UserPromptSubmit", "PermissionRequest", "Stop", "Interrupt")) {
+foreach ($ev in @("UserPromptSubmit", "PreToolUse", "PermissionRequest", "Stop", "Interrupt")) {
     Add-OrReplaceCodexHook $hooksObj $ev
 }
 

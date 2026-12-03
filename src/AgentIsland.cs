@@ -449,7 +449,9 @@ namespace AgentIsland
         private int _logicalW = FixedCanvasLogicalW;
         private int _logicalH = FixedCanvasLogicalH;
         private double _webDpr = 0;
-        private const int TopMarginLogical = 0;
+        // Offset window -16px above screen top so the 16px transparent top buffer keeps edgeMaxA(T=0)
+        // while the actual notch sits flush at physical screen y=0!
+        private const int TopMarginLogical = -16;
 
         // Multi-rect hit regions reported by frontend (supports Split Pill + context menu)
         private List<RectangleF> _hitRects = new List<RectangleF>
@@ -1188,7 +1190,7 @@ namespace AgentIsland
             foreach (var session in _sessions.Values.ToList())
             {
                 if (string.IsNullOrEmpty(session.TranscriptPath)) continue;
-                if (session.Kind != "working" && session.Kind != "needs_approval") continue;
+                if (session.Kind != "working" && session.Kind != "needs_approval" && session.Kind != "needs_decision") continue;
                 if (!File.Exists(session.TranscriptPath)) continue;
 
                 DateTime mtime = File.GetLastWriteTimeUtc(session.TranscriptPath);
@@ -1208,7 +1210,8 @@ namespace AgentIsland
                     string stepIdx = GetStr(obj, "step_index");
                     string createdAtStr = GetStr(obj, "created_at");
 
-                    bool waitingForApproval = false;
+                    bool waitingForBlock = false;
+                    string blockKind = "needs_approval";
                     string approvalTitle = "待批准操作";
                     string approvalSummary = "";
 
@@ -1236,30 +1239,31 @@ namespace AgentIsland
                                     tc.TryGetValue("args", out argsObj);
                                     var targs = argsObj as Dictionary<string, object>;
 
-                                    if (tname == "run_command" && targs != null)
+                                    if ((string.Equals(tname, "ask_question", StringComparison.OrdinalIgnoreCase) ||
+                                         string.Equals(tname, "request_user_input", StringComparison.OrdinalIgnoreCase)) &&
+                                        ageSec >= 2.0)
                                     {
-                                        string bypass = GetStr(targs, "BypassSandbox").Trim().Trim('"').ToLowerInvariant();
-                                        if (bypass == "true" && ageSec >= 4.0)
+                                        waitingForBlock = true;
+                                        blockKind = "needs_decision";
+                                        approvalTitle = "等你拍板";
+                                        approvalSummary = ExtractRadarQuestionBrief(targs);
+                                        if (string.IsNullOrEmpty(approvalSummary))
                                         {
-                                            waitingForApproval = true;
-                                            approvalTitle = "待批准命令";
-                                            string sum = TrimQuotes(GetStr(targs, "toolSummary"));
-                                            string cmd = TrimQuotes(GetStr(targs, "CommandLine"));
-                                            approvalSummary = !string.IsNullOrEmpty(sum) ? ("越沙盒命令：" + sum) : ("越沙盒命令：" + Shorten(cmd, 72));
-                                            break;
+                                            approvalSummary = "卡在等待你的选择或输入，请处理";
                                         }
+                                        break;
                                     }
                                 }
                             }
                         }
                     }
 
-                    if (waitingForApproval)
+                    if (waitingForBlock)
                     {
-                        string key = stepIdx + ":" + approvalSummary;
-                        if (session.Kind != "needs_approval" || session.ApprovalStepKey != key)
+                        string key = stepIdx + ":" + blockKind + ":" + approvalSummary;
+                        if (session.Kind != blockKind || session.ApprovalStepKey != key)
                         {
-                            session.Kind = "needs_approval";
+                            session.Kind = blockKind;
                             session.Level = 3;
                             session.Title = approvalTitle;
                             session.Summary = approvalSummary;
@@ -1267,12 +1271,12 @@ namespace AgentIsland
                             session.Timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
                             newApprovalDetected = true;
                             stateChanged = true;
-                            Log("ApprovalRadar DETECTED | conv=" + session.ConversationId + " | " + approvalTitle + " | " + approvalSummary);
+                            Log("ApprovalRadar DETECTED | conv=" + session.ConversationId + " | " + blockKind + " | " + approvalSummary);
                         }
                     }
-                    else if (session.Kind == "needs_approval")
+                    else if (session.Kind == "needs_approval" || session.Kind == "needs_decision")
                     {
-                        // User approved and tool progressed past PLANNER_RESPONSE
+                        // User responded/approved and tool progressed past PLANNER_RESPONSE
                         session.Kind = "working";
                         session.Level = 0;
                         session.Title = "思考中";
@@ -1297,6 +1301,35 @@ namespace AgentIsland
             }
 
             return newApprovalDetected;
+        }
+
+        private static string ExtractRadarQuestionBrief(Dictionary<string, object> targs)
+        {
+            if (targs == null) return "";
+            object qObj;
+            if (targs.TryGetValue("questions", out qObj))
+            {
+                IEnumerable qs = qObj as IEnumerable;
+                if (qs != null)
+                {
+                    foreach (object item in qs)
+                    {
+                        var qDict = item as Dictionary<string, object>;
+                        if (qDict != null)
+                        {
+                            string qText = TrimQuotes(GetStr(qDict, "question"));
+                            if (!string.IsNullOrEmpty(qText)) return Shorten(qText, 96);
+                        }
+                    }
+                }
+            }
+            string[] keys = new[] { "question", "prompt", "message" };
+            foreach (string k in keys)
+            {
+                string val = TrimQuotes(GetStr(targs, k));
+                if (!string.IsNullOrEmpty(val)) return Shorten(val, 96);
+            }
+            return "";
         }
 
         private static string ReadLastNonEmptyLine(string path)
@@ -1384,10 +1417,17 @@ namespace AgentIsland
         private bool CheckViewedSessions()
         {
             bool anyCleared = false;
+            IntPtr fgHwnd = string.IsNullOrEmpty(_selfTestDir) ? GetForegroundWindow() : IntPtr.Zero;
             foreach (var session in _sessions.Values.ToList())
             {
-                if (session.Kind == "working") continue;
+                if (session.Kind == "working" || session.Kind == "needs_approval" || session.Kind == "needs_decision") continue;
                 if (string.IsNullOrEmpty(session.AnnotationPath) || !File.Exists(session.AnnotationPath)) continue;
+
+                // In live desktop mode, ONLY auto-clear if the user is actually looking at that target window right now!
+                if (string.IsNullOrEmpty(_selfTestDir))
+                {
+                    if (session.TargetHwnd == 0 || fgHwnd != new IntPtr(session.TargetHwnd)) continue;
+                }
 
                 DateTime mtime = File.GetLastWriteTimeUtc(session.AnnotationPath);
                 if (mtime == session.LastAnnotationWriteUtc) continue;
@@ -1929,6 +1969,7 @@ namespace AgentIsland
 
                     _sessions[convId] = item;
                     changed = true;
+                    Log("Consumed inbox | conv=" + convId + " | src=" + item.Source + " | kind=" + kind + " | lvl=" + level);
 
                     // Only L2 (decision/error) and L3 (blocking approval) actively expand & chime;
                     // L1 (needs_reply / info) stays quietly inside the rotating capsule ticker!
@@ -1973,9 +2014,8 @@ namespace AgentIsland
 
         private static int InferNotificationLevel(string kind)
         {
-            if (kind == "needs_approval") return 3;
-            if (kind == "needs_decision" || kind == "error") return 2;
-            if (kind == "needs_reply") return 1;
+            if (kind == "needs_approval" || kind == "needs_decision") return 3;
+            if (kind == "needs_reply" || kind == "error") return 2;
             return 0;
         }
 
@@ -2056,6 +2096,7 @@ namespace AgentIsland
                 { "nowMs", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() },
                 { "triggerExpand", triggerExpand },
                 { "focusKind", focusKind ?? "" },
+                { "isSelfTest", !string.IsNullOrEmpty(_selfTestDir) },
                 { "health", new Dictionary<string, object>
                     {
                         { "seatedSeconds", _seatedSeconds },
@@ -3173,10 +3214,22 @@ namespace AgentIsland
                     TranscriptPath = fakeTranscript,
                     Timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
                 };
+                // 1) BypassSandbox run_command MUST NOT trigger false-positive approval alarm
+                bool falsePositiveTriggered = CheckTranscriptApprovals();
+                bool stayedWorking = !falsePositiveTriggered && _sessions["radar-conv"].Kind == "working";
+
+                // 2) Stalled request_user_input / ask_question MUST be caught by radar
+                string radarAskTranscript = Path.Combine(_selfTestDir, "radar-ask.jsonl");
+                string askCreatedAt = DateTime.UtcNow.AddSeconds(-4).ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
+                File.WriteAllText(radarAskTranscript,
+                    "{\"step_index\":77,\"type\":\"PLANNER_RESPONSE\",\"status\":\"DONE\",\"created_at\":\"" + askCreatedAt + "\",\"tool_calls\":[{\"name\":\"request_user_input\",\"args\":{\"question\":\"请选择发布环境？\"}}]}\n",
+                    new UTF8Encoding(false));
+                _sessions["radar-conv"].TranscriptPath = radarAskTranscript;
+                _sessions["radar-conv"].LastTranscriptWriteUtc = DateTime.MinValue;
                 bool detected = CheckTranscriptApprovals();
-                bool isApprovalKind = _sessions["radar-conv"].Kind == "needs_approval";
-                record("approval_radar_detect", detected && isApprovalKind,
-                    string.Format("detected={0} kind={1} title={2}", detected, _sessions["radar-conv"].Kind, _sessions["radar-conv"].Title));
+                bool isDecisionKind = _sessions["radar-conv"].Kind == "needs_decision";
+                record("approval_radar_detect", stayedWorking && detected && isDecisionKind,
+                    string.Format("noBypassFalsePositive={0} detected={1} kind={2} title={3}", stayedWorking, detected, _sessions["radar-conv"].Kind, _sessions["radar-conv"].Title));
 
                 // 3. Capture & Audit 5 states (including Split Pill + Overview + History + Health Countdown)
                 // State 1: Split Pill (compact idle + right health ring)
@@ -3578,6 +3631,56 @@ namespace AgentIsland
                     && transitionedWorking;
                 record("in_island_allow_deny_decision_bus", liveDecOk,
                     string.Format("btns={0} fileWritten={1} workingAfterAllow={2}", decBtnsJson, decFileWritten, transitionedWorking));
+
+                // 3.9 E2E Smoke: slim mode + concurrent working + request_user_input popup + Stop reply stays pinned in notch
+                _sessions.Clear();
+                await _coreWebView.ExecuteScriptAsync("(function(){localStorage.setItem('agentisland_compact_mode','slim');})()");
+                SendCommandToUi("outside_click");
+                await Task.Delay(200);
+                // Put two concurrent working sessions
+                File.WriteAllText(Path.Combine(_inboxDir, "smoke-w1.json"), _json.Serialize(new Dictionary<string, object> {
+                    { "source", "antigravity" }, { "kind", "working" }, { "level", 0 }, { "conversationId", "smoke-w1" },
+                    { "sessionName", "后台任务A" }, { "project", "ProjA" }, { "title", "思考中" }, { "summary", "运行中" },
+                    { "timestamp", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }
+                }), new UTF8Encoding(false));
+                File.WriteAllText(Path.Combine(_inboxDir, "smoke-ask.json"), _json.Serialize(new Dictionary<string, object> {
+                    { "source", "Codex" }, { "kind", "needs_decision" }, { "level", 3 }, { "conversationId", "smoke-ask" },
+                    { "sessionName", "Codex主线" }, { "project", "AgentIsland" }, { "title", "等你输入" }, { "summary", "请选择部署目标？" },
+                    { "timestamp", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }
+                }), new UTF8Encoding(false));
+                DrainInbox();
+                await Task.Delay(350);
+                string askPop = UnquoteJsString(await _coreWebView.ExecuteScriptAsync("JSON.stringify(window.__uxDebug())"));
+                // Concurrent working event arrives 200ms later -> MUST NOT clobber or dismiss smoke-ask!
+                File.WriteAllText(Path.Combine(_inboxDir, "smoke-w2.json"), _json.Serialize(new Dictionary<string, object> {
+                    { "source", "antigravity" }, { "kind", "working" }, { "level", 0 }, { "conversationId", "smoke-w2" },
+                    { "sessionName", "后台任务B" }, { "project", "ProjB" }, { "title", "思考中" }, { "summary", "运行中" },
+                    { "timestamp", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }
+                }), new UTF8Encoding(false));
+                DrainInbox();
+                await Task.Delay(200);
+                string askAfterWork = UnquoteJsString(await _coreWebView.ExecuteScriptAsync("JSON.stringify(window.__uxDebug())"));
+
+                // Now test Stop (needs_reply): pops open AND when collapsed in slim mode keeps 28px notch visible!
+                _sessions.Clear();
+                File.WriteAllText(Path.Combine(_inboxDir, "smoke-stop.json"), _json.Serialize(new Dictionary<string, object> {
+                    { "source", "antigravity" }, { "kind", "needs_reply" }, { "level", 2 }, { "conversationId", "smoke-stop" },
+                    { "sessionName", "修复完成" }, { "project", "AgentIsland" }, { "title", "等你回复" }, { "summary", "全部修改已通过验证" },
+                    { "timestamp", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }
+                }), new UTF8Encoding(false));
+                DrainInbox();
+                await Task.Delay(320);
+                string stopPop = UnquoteJsString(await _coreWebView.ExecuteScriptAsync("JSON.stringify(window.__uxDebug())"));
+                SendCommandToUi("outside_click");
+                await Task.Delay(420);
+                string stopCollapsedRect = UnquoteJsString(await _coreWebView.ExecuteScriptAsync("JSON.stringify({h:Math.round(document.getElementById('main-island').getBoundingClientRect().height),isSlim:document.getElementById('main-island').classList.contains('slim-mode')})"));
+
+                bool smokeOk = askPop.Contains("\"view\":\"agy\"") && askPop.Contains("\"activeAlertId\":\"smoke-ask\"")
+                    && askAfterWork.Contains("\"view\":\"agy\"") && askAfterWork.Contains("\"activeAlertId\":\"smoke-ask\"")
+                    && stopPop.Contains("\"view\":\"agy\"") && stopPop.Contains("\"activeAlertId\":\"smoke-stop\"")
+                    && stopCollapsedRect.Contains("\"h\":28") && stopCollapsedRect.Contains("\"isSlim\":false");
+                record("e2e_smoke_req_input_and_stop_persist", smokeOk,
+                    "ask=" + askPop + " | afterWork=" + askAfterWork + " | stop=" + stopPop + " | collapsed=" + stopCollapsedRect);
 
                 // 4. Frontend JS error check
                 string jsErrJson = await _coreWebView.ExecuteScriptAsync("JSON.stringify(window.__diagErrors || [])");

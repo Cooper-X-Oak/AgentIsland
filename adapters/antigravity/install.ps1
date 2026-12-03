@@ -31,7 +31,7 @@ $rootObj["agent-island"] = @{
     )
     PreToolUse = @(
         @{
-            matcher = "ask_question"
+            matcher = "ask_question|request_user_input"
             hooks   = @(
                 @{
                     type    = "command"
