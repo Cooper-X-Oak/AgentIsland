@@ -538,6 +538,67 @@
       word-break: break-word;
     }
 
+    .choice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 7px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      height: 23px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: #f4f4f5;
+      font-size: 11px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-align: left;
+      transition: background 120ms ease, border-color 120ms ease, transform 120ms ease;
+    }
+
+    .choice-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .choice-btn:active { transform: scale(0.98); }
+
+    .choice-idx {
+      width: 15px;
+      height: 15px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #e4e4e7;
+      font-size: 10px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .choice-label {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .choice-rec {
+      font-size: 10px;
+      color: #fbbf24;
+      flex-shrink: 0;
+    }
+
     .apple-btn {
       height: 28px;
       padding: 0 13px;
@@ -846,6 +907,179 @@
       transition: width 250ms linear;
     }
 
+    /* Posture Rig Health Card */
+    .posture-layout {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: stretch;
+      gap: 14px;
+    }
+
+    .posture-left {
+      width: 104px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .posture-stage {
+      width: 104px;
+      height: 104px;
+      border-radius: 20px;
+      background: radial-gradient(circle at 50% 42%, #12151f 0%, #06070a 80%);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 6px 16px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: border-color 220ms ease, transform 180ms ease;
+    }
+
+    .posture-stage:hover {
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    .posture-stage:active {
+      transform: scale(0.97);
+    }
+
+    .posture-stage svg {
+      width: 100px;
+      height: 100px;
+      display: block;
+    }
+
+    .posture-intervals {
+      width: 104px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2px;
+    }
+
+    .posture-intervals .int-chip {
+      flex: 1;
+      padding: 2px 0;
+      font-size: 9.5px;
+      text-align: center;
+      border-radius: 5px;
+    }
+
+    .posture-right {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .posture-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex-wrap: nowrap;
+    }
+
+    .pool-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1.5px 7px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      flex-shrink: 0;
+      letter-spacing: 0.01em;
+    }
+
+    .posture-title-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .posture-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .posture-dur {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #71717a;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .posture-cue {
+      font-size: 11.5px;
+      color: #a1a1aa;
+      line-height: 1.4;
+      margin-top: 2px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .posture-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .posture-icon-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.08);
+      color: #e4e4e7;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 140ms ease, transform 120ms ease, border-color 140ms ease;
+    }
+
+    .posture-icon-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+    }
+
+    .posture-icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .posture-icon-btn.ack-btn {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: rgba(74, 222, 128, 0.35);
+      color: #4ade80;
+    }
+
+    .posture-icon-btn.ack-btn:hover {
+      background: rgba(34, 197, 94, 0.34);
+      color: #bbf7d0;
+    }
+
     /* Overview rows */
     .ov-grid {
       display: flex;
@@ -1077,14 +1311,577 @@
   </div>
 
   <script>
-    let ACTIONS = [
-      { title: "原地深蹲 15 个", title_en: "15 Bodyweight Squats", seconds: 45, tip: "膝盖对准脚尖、臀部往后坐，唤醒久坐睡死的臀肌", tip_en: "Track knees over toes, sit hips back, and wake up sleepy glutes." },
-      { title: "麦肯基俯卧轻撑", title_en: "McKenzie Press-Up", seconds: 30, tip: "手肘撑稳微微抬头，骨盆贴地放松，给腰椎反向减压", tip_en: "Prop on elbows, keep hips relaxed on the floor, decompress lower back." },
-      { title: "站起来接水 + 远眺", title_en: "Refill Water + 20ft Gaze", seconds: 120, tip: "离开椅子走两步，顺便让睫状肌松一口气", tip_en: "Walk away from your desk and relax eye focus on a distant point." },
-      { title: "靠墙静蹲", title_en: "Wall Sit Hold", seconds: 45, tip: "后背贴实墙面、小腿垂直地面，稳住核心不塌腰", tip_en: "Press your back flat against the wall, shins vertical, brace your core." },
-      { title: "站立扩胸 + 绕肩", title_en: "Standing Chest Opener", seconds: 60, tip: "双手背后相扣轻轻拉开胸腔，对抗低头圆肩", tip_en: "Clasp hands behind your back and roll shoulders open against hunching." },
-      { title: "踮脚提踵 25 次", title_en: "25 Standing Calf Raises", seconds: 40, tip: "站直慢起慢落，促进下肢血液回流", tip_en: "Rise slowly onto your toes and lower smoothly to boost leg circulation." }
+    const POSTURE_POOLS = {
+      desk_shift: {
+        id: "desk_shift",
+        labelZh: "干活换挡",
+        labelEn: "Desk Shift",
+        color: "#38BDF8",
+        bg: "rgba(56,189,248,0.16)",
+        border: "rgba(56,189,248,0.34)",
+        ambient: "rgba(56,189,248,0.15)"
+      },
+      neck_reset: {
+        id: "neck_reset",
+        labelZh: "颈肩重置",
+        labelEn: "Neck Reset",
+        color: "#22C55E",
+        bg: "rgba(34,197,94,0.16)",
+        border: "rgba(34,197,94,0.34)",
+        ambient: "rgba(34,197,94,0.14)"
+      },
+      spine_hip: {
+        id: "spine_hip",
+        labelZh: "腰臀解冻",
+        labelEn: "Spine & Hip",
+        color: "#A855F7",
+        bg: "rgba(168,85,247,0.16)",
+        border: "rgba(168,85,247,0.34)",
+        ambient: "rgba(168,85,247,0.15)"
+      },
+      off_chair: {
+        id: "off_chair",
+        labelZh: "离椅满血",
+        labelEn: "Off Chair",
+        color: "#F59E0B",
+        bg: "rgba(245,158,11,0.16)",
+        border: "rgba(245,158,11,0.34)",
+        ambient: "rgba(245,158,11,0.15)"
+      }
+    };
+
+    const RIG_DIM = {
+      FLOOR_Y: 172,
+      L_TORSO: 42,
+      L_NECK: 22.5,
+      L_UPPER_ARM: 24,
+      L_FOREARM: 23,
+      L_THIGH: 33,
+      L_SHIN: 33,
+      L_FOOT: 11,
+      HEAD_R: 11.2
+    };
+
+    const RIG_SKIN = {
+      floor: "rgba(255,255,255,0.12)",
+      propMain: "rgba(148,163,184,0.36)",
+      propSoft: "rgba(148,163,184,0.18)",
+      propDesk: "rgba(148,163,184,0.24)",
+      backLimb: "#475569",
+      torso: "#F1F5F9",
+      frontLimb: "#FFFFFF",
+      head: "#FFFFFF",
+      visor: "#090B10"
+    };
+
+    const THINKER_POSE = {
+      id: "thinker_slouch",
+      pool: "desk_shift",
+      cueEffect: "warning_pulse",
+      bones: {
+        pelvisX: 80, pelvisY: 130,
+        torsoAngle: 34, spineCurve: 17,
+        headTilt: -18, headShiftX: 6, headShiftY: 4.5,
+        shoulderL: 84, elbowL: 16,
+        shoulderR: 69, elbowR: -68,
+        hipL: 10, kneeL: 96, ankleL: 0,
+        hipR: 4, kneeR: 92, ankleR: 0
+      },
+      props: {
+        chairOpacity: 1, chairX: 82, chairBackAngle: 0, chairFlip: 0,
+        footrestOpacity: 0, deskOpacity: 1
+      },
+      loop: { period: 2.8, spineCurve: 1.6, headShiftY: 0.9, torsoAngle: 1.2 }
+    };
+
+    const DEFAULT_POSTURES = [
+      {
+        id: "recline_boss", pool: "desk_shift", title: "大爷后仰式", title_en: "Boss Recline 120°", seconds: 20,
+        tip: "解锁椅背后倾 120°，把脑袋与上半身重量彻底交给椅背", tip_en: "Unlock backrest to 120° and let the chair carry your head and torso.",
+        cueEffect: "recline_arc",
+        bones: { pelvisX: 84, pelvisY: 132, torsoAngle: -27, spineCurve: -3, headTilt: 14, headShiftX: 1, headShiftY: 0, shoulderL: 52, elbowL: 2, shoulderR: 58, elbowR: 6, hipL: 16, kneeL: 48, ankleL: -16, hipR: 12, kneeR: 54, ankleR: -12 },
+        props: { chairOpacity: 1, chairX: 78, chairBackAngle: -28, chairFlip: 0, footrestOpacity: 0, deskOpacity: 0.85 },
+        loop: { period: 2.4, torsoAngle: 6.5, chairBackAngle: 5.5, headTilt: -4.5, shoulderR: -6, kneeR: -5 }
+      },
+      {
+        id: "perch_saddle", pool: "desk_shift", title: "骑马前沿式", title_en: "Front-Edge Perch", seconds: 20,
+        tip: "只坐椅子前 1/3、双脚微后收，不用费劲挺背也能自动立直", tip_en: "Sit on the front third of the seat with feet tucked slightly back to auto-align.",
+        cueEffect: "spine_tall",
+        bones: { pelvisX: 94, pelvisY: 126, torsoAngle: 3, spineCurve: -6, headTilt: 2, headShiftX: -1, headShiftY: 0, shoulderL: 66, elbowL: 0, shoulderR: 72, elbowR: 5, hipL: 16, kneeL: 117, ankleL: 10, hipR: 20, kneeR: 114, ankleR: 8 },
+        props: { chairOpacity: 1, chairX: 76, chairBackAngle: 0, chairFlip: 0, footrestOpacity: 0, deskOpacity: 1 },
+        loop: { period: 2.2, spineCurve: -5.0, pelvisY: -3.2, torsoAngle: -3.5, shoulderR: -5 }
+      },
+      {
+        id: "footrest_left", pool: "desk_shift", title: "左脚垫高式", title_en: "Left Foot Elevated", seconds: 18,
+        tip: "左脚踩上桌底垫脚箱，立刻给久坐锁死的骨盆和腰椎换个劲", tip_en: "Prop your left foot up under the desk to shift pelvic and lumbar load.",
+        cueEffect: "foot_lift_L",
+        bones: { pelvisX: 82, pelvisY: 130, torsoAngle: -3, spineCurve: -3, headTilt: 2, headShiftX: 0, headShiftY: 0, shoulderL: 64, elbowL: 4, shoulderR: 70, elbowR: 8, hipL: -16, kneeL: 84, ankleL: -6, hipR: 8, kneeR: 92, ankleR: 0 },
+        props: { chairOpacity: 1, chairX: 82, chairBackAngle: -4, chairFlip: 0, footrestOpacity: 1, deskOpacity: 0.9 },
+        loop: { period: 2.0, hipL: -8, kneeL: -6, ankleL: 14, torsoAngle: 3.5 }
+      },
+      {
+        id: "footrest_right", pool: "desk_shift", title: "右脚垫高式", title_en: "Right Foot Elevated", seconds: 18,
+        tip: "换成右脚踩高、左脚放平，防止长期单侧发力造成骨盆偏斜", tip_en: "Switch to propping your right foot up to keep pelvic alignment balanced.",
+        cueEffect: "foot_lift_R",
+        bones: { pelvisX: 82, pelvisY: 130, torsoAngle: -3, spineCurve: -3, headTilt: 2, headShiftX: 0, headShiftY: 0, shoulderL: 64, elbowL: 4, shoulderR: 70, elbowR: 8, hipL: 8, kneeL: 92, ankleL: 0, hipR: -16, kneeR: 84, ankleR: -6 },
+        props: { chairOpacity: 1, chairX: 82, chairBackAngle: -4, chairFlip: 0, footrestOpacity: 1, deskOpacity: 0.9 },
+        loop: { period: 2.0, hipR: -8, kneeR: -6, ankleR: 14, torsoAngle: 3.5 }
+      },
+      {
+        id: "half_lotus", pool: "desk_shift", title: "单腿盘坐式", title_en: "Half-Lotus Seat", seconds: 15,
+        tip: "单脚盘上椅面解乏，核心秘诀是挺住腰背、别塌成 C 字形", tip_en: "Tuck one foot onto the chair while keeping your lower back tall.",
+        cueEffect: "spine_tall",
+        bones: { pelvisX: 82, pelvisY: 130, torsoAngle: 2, spineCurve: -4, headTilt: 1, headShiftX: 0, headShiftY: 0, shoulderL: 62, elbowL: 8, shoulderR: 68, elbowR: 12, hipL: 8, kneeL: 92, ankleL: 0, hipR: -9, kneeR: 162, ankleR: 14 },
+        props: { chairOpacity: 1, chairX: 82, chairBackAngle: 0, chairFlip: 0, footrestOpacity: 0, deskOpacity: 0.85 },
+        loop: { period: 2.3, spineCurve: -5.0, torsoAngle: 4.0, hipR: -5, pelvisY: -2.2 }
+      },
+      {
+        id: "reverse_chair", pool: "desk_shift", title: "反骑椅子式", title_en: "Reverse Chair Straddle", seconds: 18,
+        tip: "把椅子转个面跨坐，胸口轻靠椅背，想驼背都驼不下去", tip_en: "Straddle the chair backward and rest your chest lightly on the backrest.",
+        cueEffect: "spine_tall",
+        bones: { pelvisX: 84, pelvisY: 130, torsoAngle: 6, spineCurve: -5, headTilt: 0, headShiftX: 0, headShiftY: 0, shoulderL: -4, elbowL: 42, shoulderR: 6, elbowR: 54, hipL: 12, kneeL: 94, ankleL: 2, hipR: 20, kneeR: 100, ankleR: 4 },
+        props: { chairOpacity: 1, chairX: 90, chairBackAngle: 0, chairFlip: 1, footrestOpacity: 0, deskOpacity: 0 },
+        loop: { period: 2.2, torsoAngle: 5.5, elbowR: 12, elbowL: 10, headTilt: -4 }
+      },
+      {
+        id: "chin_tuck", pool: "neck_reset", title: "水平收下巴", title_en: "Horizontal Chin Tuck", seconds: 20,
+        tip: "目视正前方，手指抵下巴水平向后轻推挤出双下巴，别低头也别仰头", tip_en: "Look straight ahead and glide your chin straight back horizontally.",
+        cueEffect: "chin_arrow",
+        bones: { pelvisX: 82, pelvisY: 130, torsoAngle: 0, spineCurve: -3, headTilt: 0, headShiftX: 0, headShiftY: 0, shoulderL: 78, elbowL: 20, shoulderR: 35, elbowR: -78, hipL: 10, kneeL: 92, ankleL: 0, hipR: 6, kneeR: 90, ankleR: 0 },
+        props: { chairOpacity: 1, chairX: 82, chairBackAngle: 0, chairFlip: 0, footrestOpacity: 0, deskOpacity: 0 },
+        loop: { period: 1.8, headShiftX: -9.5, elbowR: -16, shoulderR: -6 }
+      },
+      {
+        id: "skull_lift", pool: "neck_reset", title: "合法自牵引", title_en: "Occipital Self-Traction", seconds: 15,
+        tip: "双手大拇指托住后脑勺耳后骨缘，顺着头顶方向轻柔上提 15 秒", tip_en: "Hook thumbs under your skull base behind the ears and lift gently upward.",
+        cueEffect: "lift_arrow",
+        bones: { pelvisX: 82, pelvisY: 130, torsoAngle: -2, spineCurve: -4, headTilt: -2, headShiftX: 0, headShiftY: -2, shoulderL: -38, elbowL: -164, shoulderR: -28, elbowR: -158, hipL: 10, kneeL: 92, ankleL: 0, hipR: 6, kneeR: 90, ankleR: 0 },
+        props: { chairOpacity: 1, chairX: 82, chairBackAngle: 0, chairFlip: 0, footrestOpacity: 0, deskOpacity: 0 },
+        loop: { period: 2.1, headShiftY: -7.0, spineCurve: -5.5, torsoAngle: -3, elbowR: -6, elbowL: -6 }
+      },
+      {
+        id: "w_squeeze", pool: "neck_reset", title: "W 字开胸夹背", title_en: "W-Squeeze Chest Opener", seconds: 20,
+        tip: "双臂屈肘向斜后下方夹紧肩胛骨，把扣了一整天的胸腔撑开", tip_en: "Draw elbows back and down to squeeze shoulder blades and open your chest.",
+        cueEffect: "chest_open",
+        bones: { pelvisX: 84, pelvisY: 130, torsoAngle: -4, spineCurve: -9, headTilt: -2, headShiftX: -1, headShiftY: 0, shoulderL: 122, elbowL: -82, shoulderR: 135, elbowR: -70, hipL: 10, kneeL: 92, ankleL: 0, hipR: 6, kneeR: 90, ankleR: 0 },
+        props: { chairOpacity: 1, chairX: 82, chairBackAngle: 0, chairFlip: 0, footrestOpacity: 0, deskOpacity: 0 },
+        loop: { period: 1.7, shoulderR: 22, shoulderL: 20, elbowR: -12, spineCurve: -9.5, torsoAngle: -6.5 }
+      },
+      {
+        id: "sky_reach", pool: "neck_reset", title: "过顶伸懒腰", title_en: "Overhead Sky Reach", seconds: 15,
+        tip: "十指相扣尽力向上托天，深吸一口气把压扁的胸腔一节节拉长", tip_en: "Interlace fingers overhead and inhale deeply to lengthen the whole spine.",
+        cueEffect: "reach_up",
+        bones: { pelvisX: 82, pelvisY: 130, torsoAngle: -6, spineCurve: -8, headTilt: -10, headShiftX: 0, headShiftY: -1.5, shoulderL: -96, elbowL: -88, shoulderR: -84, elbowR: -94, hipL: 10, kneeL: 92, ankleL: 0, hipR: 6, kneeR: 90, ankleR: 0 },
+        props: { chairOpacity: 1, chairX: 82, chairBackAngle: 0, chairFlip: 0, footrestOpacity: 0, deskOpacity: 0 },
+        loop: { period: 2.1, torsoAngle: -8.0, headShiftY: -5.5, shoulderR: -12, shoulderL: -12, spineCurve: -5 }
+      },
+      {
+        id: "cat_cow_seat", pool: "spine_hip", title: "坐姿猫牛式", title_en: "Seated Cat-Cow", seconds: 30,
+        tip: "双手扶膝，吸气挺胸仰头成牛式，呼气含胸拱背成猫式", tip_en: "Hands on knees: inhale to arch chest forward, exhale to round your back.",
+        cueEffect: "spine_wave",
+        bones: { pelvisX: 82, pelvisY: 130, torsoAngle: 5, spineCurve: 2, headTilt: 4, headShiftX: 0, headShiftY: 0, shoulderL: 48, elbowL: 52, shoulderR: 54, elbowR: 48, hipL: 10, kneeL: 92, ankleL: 0, hipR: 6, kneeR: 90, ankleR: 0 },
+        props: { chairOpacity: 1, chairX: 82, chairBackAngle: 0, chairFlip: 0, footrestOpacity: 0, deskOpacity: 0 },
+        loop: { period: 2.2, spineCurve: 22, torsoAngle: 17, headTilt: 24, headShiftX: 6.0 }
+      },
+      {
+        id: "figure_four", pool: "spine_hip", title: "坐姿 4 字拉臀", title_en: "Seated Figure-4 Stretch", seconds: 30,
+        tip: "一侧脚踝架在对侧膝上，保持背部平直微微前倾直到臀外侧发酸", tip_en: "Cross one ankle over the opposite knee and hinge forward with a flat back.",
+        cueEffect: "hip_glow",
+        bones: { pelvisX: 82, pelvisY: 130, torsoAngle: 19, spineCurve: -4, headTilt: 10, headShiftX: 0, headShiftY: 0, shoulderL: 58, elbowL: 28, shoulderR: 62, elbowR: 32, hipL: 8, kneeL: 90, ankleL: 0, hipR: -15, kneeR: 128, ankleR: 12 },
+        props: { chairOpacity: 1, chairX: 82, chairBackAngle: 0, chairFlip: 0, footrestOpacity: 0, deskOpacity: 0 },
+        loop: { period: 2.0, torsoAngle: 12.5, headTilt: 7, shoulderR: 6, hipR: -4 }
+      },
+      {
+        id: "ankle_pump", pool: "spine_hip", title: "桌底踩油门", title_en: "Under-Desk Ankle Pumps", seconds: 25,
+        tip: "桌底把腿向前伸直，大力勾脚尖再绷直踩到底，给久坐下肢泵血", tip_en: "Extend leg under the desk and flex/point your foot firmly to pump blood.",
+        cueEffect: "ankle_arrow",
+        bones: { pelvisX: 80, pelvisY: 130, torsoAngle: -6, spineCurve: -2, headTilt: 3, headShiftX: 0, headShiftY: 0, shoulderL: 74, elbowL: 16, shoulderR: 78, elbowR: 20, hipL: 8, kneeL: 92, ankleL: 0, hipR: 16, kneeR: 22, ankleR: 0 },
+        props: { chairOpacity: 1, chairX: 82, chairBackAngle: -6, chairFlip: 0, footrestOpacity: 0, deskOpacity: 0.7 },
+        loop: { period: 1.1, ankleR: 52, kneeR: -5 }
+      },
+      {
+        id: "stand_desk", pool: "off_chair", title: "站立撑桌式", title_en: "Standing Desk Lean", seconds: 60,
+        tip: "离开椅子站起来，单手或双手轻撑桌沿回消息或扫一眼文档", tip_en: "Stand up and lightly brace on the desk edge to break static sitting.",
+        cueEffect: "spine_tall",
+        bones: { pelvisX: 88, pelvisY: 102, torsoAngle: 8, spineCurve: -3, headTilt: 5, headShiftX: 0, headShiftY: 0, shoulderL: 62, elbowL: 48, shoulderR: 68, elbowR: 54, hipL: 97, kneeL: 92, ankleL: 0, hipR: 86, kneeR: 92, ankleR: 0 },
+        props: { chairOpacity: 0, chairX: 60, chairBackAngle: 0, chairFlip: 0, footrestOpacity: 0, deskOpacity: 1 },
+        loop: { period: 2.2, pelvisY: 4.5, torsoAngle: 5.5, kneeR: 5, kneeL: 5 }
+      },
+      {
+        id: "calf_raise", pool: "off_chair", title: "原地提踵踮脚", title_en: "Standing Calf Raises", seconds: 30,
+        tip: "站直把脚跟尽力抬到最高停顿 1 秒再缓落，快速驱散久坐犯困", tip_en: "Rise high onto your toes, pause 1 second, and lower smoothly.",
+        cueEffect: "rise_arrow",
+        bones: { pelvisX: 98, pelvisY: 101, torsoAngle: 0, spineCurve: -3, headTilt: 0, headShiftX: 0, headShiftY: 0, shoulderL: 96, elbowL: 86, shoulderR: 88, elbowR: 82, hipL: 93, kneeL: 91, ankleL: 10, hipR: 88, kneeR: 92, ankleR: 10 },
+        props: { chairOpacity: 0, chairX: 60, chairBackAngle: 0, chairFlip: 0, footrestOpacity: 0, deskOpacity: 0 },
+        loop: { period: 1.3, pelvisY: -15.5, ankleR: 38, ankleL: 38, shoulderR: -14, shoulderL: 14 }
+      },
+      {
+        id: "asian_squat", pool: "off_chair", title: "全掌亚洲蹲", title_en: "Flat-Foot Deep Squat", seconds: 30,
+        tip: "全脚掌稳稳贴地蹲到底、双臂前伸找平衡，挂机 30 秒下背巨松", tip_en: "Drop into a full flat-foot squat with arms forward to decompress lower back.",
+        cueEffect: "squat_depth",
+        bones: { pelvisX: 78, pelvisY: 151, torsoAngle: 24, spineCurve: 2, headTilt: 4, headShiftX: 0, headShiftY: 0, shoulderL: 8, elbowL: -4, shoulderR: 15, elbowR: 4, hipL: -30, kneeL: 104, ankleL: 0, hipR: -36, kneeR: 108, ankleR: 0 },
+        props: { chairOpacity: 0, chairX: 60, chairBackAngle: 0, chairFlip: 0, footrestOpacity: 0, deskOpacity: 0 },
+        loop: { period: 1.8, pelvisY: 7.5, torsoAngle: 5.5, hipR: -8, hipL: -8, shoulderR: 8, shoulderL: 8 }
+      }
     ];
+
+    let ACTIONS = DEFAULT_POSTURES.slice();
+
+    const RIG_BONE_KEYS = [
+      "pelvisX", "pelvisY", "torsoAngle", "spineCurve",
+      "headTilt", "headShiftX", "headShiftY",
+      "shoulderL", "elbowL", "shoulderR", "elbowR",
+      "hipL", "kneeL", "ankleL", "hipR", "kneeR", "ankleR"
+    ];
+    const RIG_PROP_KEYS = [
+      "chairOpacity", "chairX", "chairBackAngle", "chairFlip",
+      "footrestOpacity", "deskOpacity"
+    ];
+    const RIG_ALL_KEYS = RIG_BONE_KEYS.concat(RIG_PROP_KEYS);
+    const DEG2RAD = Math.PI / 180;
+
+    const rigState = {
+      initialized: false,
+      val: {},
+      vel: {},
+      rafId: 0,
+      lastTs: 0,
+      elapsed: 0
+    };
+
+    function resolvePostureRig(act) {
+      if (act && act.bones && act.props) return act;
+      if (act && act.id) {
+        const hit = DEFAULT_POSTURES.find(p => p.id === act.id);
+        if (hit) return Object.assign({}, hit, act, { bones: hit.bones, props: hit.props, loop: hit.loop, cueEffect: act.cueEffect || hit.cueEffect, pool: act.pool || act.category || hit.pool });
+      }
+      return DEFAULT_POSTURES[0];
+    }
+
+    function getCurrentPosture() {
+      const idx = Math.abs(state.health.actionIndex || 0) % Math.max(1, ACTIONS.length);
+      return resolvePostureRig(ACTIONS[idx]);
+    }
+
+    function getPosturePool(pose) {
+      const k = (pose && (pose.pool || pose.category)) || "desk_shift";
+      return POSTURE_POOLS[k] || POSTURE_POOLS.desk_shift;
+    }
+
+    function initRigSpringFrom(pose) {
+      for (let i = 0; i < RIG_BONE_KEYS.length; i++) {
+        const k = RIG_BONE_KEYS[i];
+        rigState.val[k] = Number(pose.bones[k]) || 0;
+        rigState.vel[k] = 0;
+      }
+      for (let i = 0; i < RIG_PROP_KEYS.length; i++) {
+        const k = RIG_PROP_KEYS[i];
+        rigState.val[k] = Number(pose.props[k]) || 0;
+        rigState.vel[k] = 0;
+      }
+      rigState.initialized = true;
+    }
+
+    function primeRigFromThinker() {
+      initRigSpringFrom(THINKER_POSE);
+    }
+
+    function computeRigTarget(pose, key, timeSec) {
+      const base = (key in pose.bones) ? Number(pose.bones[key]) : Number(pose.props[key]);
+      if (!pose.loop || !(key in pose.loop)) return base;
+      const period = Number(pose.loop.period) || 3.0;
+      const phase = (timeSec * Math.PI * 2) / period;
+      const amp = Number(pose.loop[key]) || 0;
+      if (pose.id === "chin_tuck" || pose.id === "skull_lift" || pose.id === "calf_raise" || pose.id === "w_squeeze") {
+        return base + amp * (0.5 - 0.5 * Math.cos(phase));
+      }
+      return base + Math.sin(phase) * amp;
+    }
+
+    function stepRigSprings(pose, dt) {
+      const k = 215;
+      const d = 13.5;
+      for (let i = 0; i < RIG_ALL_KEYS.length; i++) {
+        const key = RIG_ALL_KEYS[i];
+        const target = computeRigTarget(pose, key, rigState.elapsed);
+        const x = rigState.val[key];
+        const v = rigState.vel[key];
+        const a = -k * (x - target) - d * v;
+        const nextV = v + a * dt;
+        rigState.vel[key] = nextV;
+        rigState.val[key] = x + nextV * dt;
+      }
+    }
+
+    function kickRigEnergy() {
+      if (!rigState.initialized) return;
+      rigState.vel.torsoAngle = (rigState.vel.torsoAngle || 0) + 55;
+      rigState.vel.pelvisY = (rigState.vel.pelvisY || 0) - 35;
+    }
+
+    function solveRigFK(s) {
+      const px = s.pelvisX;
+      const py = s.pelvisY;
+      const spineRad = (s.torsoAngle - 90) * DEG2RAD;
+      const sx = px + Math.cos(spineRad) * RIG_DIM.L_TORSO;
+      const sy = py + Math.sin(spineRad) * RIG_DIM.L_TORSO;
+      const ctrlX = (px + sx) * 0.5 + Math.sin(spineRad) * s.spineCurve;
+      const ctrlY = (py + sy) * 0.5 - Math.cos(spineRad) * s.spineCurve;
+      const headX = sx + Math.cos(spineRad) * RIG_DIM.L_NECK + s.headShiftX;
+      const headY = sy + Math.sin(spineRad) * RIG_DIM.L_NECK + s.headShiftY;
+      const tiltRad = s.headTilt * DEG2RAD;
+      const visorX = headX + Math.cos(tiltRad) * 6.4;
+      const visorY = headY + Math.sin(tiltRad) * 6.4;
+
+      const elLX = sx + Math.cos(s.shoulderL * DEG2RAD) * RIG_DIM.L_UPPER_ARM;
+      const elLY = sy + Math.sin(s.shoulderL * DEG2RAD) * RIG_DIM.L_UPPER_ARM;
+      const haLX = elLX + Math.cos(s.elbowL * DEG2RAD) * RIG_DIM.L_FOREARM;
+      const haLY = elLY + Math.sin(s.elbowL * DEG2RAD) * RIG_DIM.L_FOREARM;
+
+      const elRX = sx + Math.cos(s.shoulderR * DEG2RAD) * RIG_DIM.L_UPPER_ARM;
+      const elRY = sy + Math.sin(s.shoulderR * DEG2RAD) * RIG_DIM.L_UPPER_ARM;
+      const haRX = elRX + Math.cos(s.elbowR * DEG2RAD) * RIG_DIM.L_FOREARM;
+      const haRY = elRY + Math.sin(s.elbowR * DEG2RAD) * RIG_DIM.L_FOREARM;
+
+      const knLX = px + Math.cos(s.hipL * DEG2RAD) * RIG_DIM.L_THIGH;
+      const knLY = py + Math.sin(s.hipL * DEG2RAD) * RIG_DIM.L_THIGH;
+      const anLX = knLX + Math.cos(s.kneeL * DEG2RAD) * RIG_DIM.L_SHIN;
+      const anLY = knLY + Math.sin(s.kneeL * DEG2RAD) * RIG_DIM.L_SHIN;
+      const toLX = anLX + Math.cos(s.ankleL * DEG2RAD) * RIG_DIM.L_FOOT;
+      const toLY = anLY + Math.sin(s.ankleL * DEG2RAD) * RIG_DIM.L_FOOT;
+
+      const knRX = px + Math.cos(s.hipR * DEG2RAD) * RIG_DIM.L_THIGH;
+      const knRY = py + Math.sin(s.hipR * DEG2RAD) * RIG_DIM.L_THIGH;
+      const anRX = knRX + Math.cos(s.kneeR * DEG2RAD) * RIG_DIM.L_SHIN;
+      const anRY = knRY + Math.sin(s.kneeR * DEG2RAD) * RIG_DIM.L_SHIN;
+      const toRX = anRX + Math.cos(s.ankleR * DEG2RAD) * RIG_DIM.L_FOOT;
+      const toRY = anRY + Math.sin(s.ankleR * DEG2RAD) * RIG_DIM.L_FOOT;
+
+      return {
+        pelvis: { x: px, y: py },
+        shoulder: { x: sx, y: sy },
+        spineCtrl: { x: ctrlX, y: ctrlY },
+        head: { x: headX, y: headY },
+        visor: { x: visorX, y: visorY },
+        armL: { elbow: { x: elLX, y: elLY }, hand: { x: haLX, y: haLY } },
+        armR: { elbow: { x: elRX, y: elRY }, hand: { x: haRX, y: haRY } },
+        legL: { knee: { x: knLX, y: knLY }, ankle: { x: anLX, y: anLY }, toe: { x: toLX, y: toLY } },
+        legR: { knee: { x: knRX, y: knRY }, ankle: { x: anRX, y: anRY }, toe: { x: toRX, y: toRY } }
+      };
+    }
+
+    function buildRigCueMarkup(pose, fk, accent, t) {
+      const effect = pose.cueEffect;
+      const pulse = 0.5 + 0.5 * Math.sin(t * 5.6);
+      const slide = Math.sin(t * 4.5) * 8;
+      switch (effect) {
+        case "recline_arc": {
+          const bx = fk.spineCtrl.x - 16, by = fk.spineCtrl.y;
+          return `<g fill="none" stroke="${accent}" stroke-linecap="round" opacity="${(0.45 + 0.45 * pulse).toFixed(2)}">
+            <path d="M ${(bx + 4).toFixed(1)} ${(by - 20).toFixed(1)} Q ${(bx - 8).toFixed(1)} ${by.toFixed(1)} ${(bx + 8).toFixed(1)} ${(by + 20).toFixed(1)}" stroke-width="3"/>
+            <path d="M ${(bx - 2).toFixed(1)} ${(by - 14).toFixed(1)} Q ${(bx - 12).toFixed(1)} ${by.toFixed(1)} ${(bx + 2).toFixed(1)} ${(by + 14).toFixed(1)}" stroke-width="1.8" opacity="0.5"/>
+          </g>`;
+        }
+        case "spine_tall": {
+          const sx = fk.shoulder.x - 18, py = fk.pelvis.y - 4, sy = fk.shoulder.y - 4 + slide * 0.5;
+          return `<g fill="none" stroke="${accent}" stroke-linecap="round" stroke-linejoin="round" opacity="${(0.55 + 0.35 * pulse).toFixed(2)}">
+            <line x1="${sx.toFixed(1)}" y1="${py.toFixed(1)}" x2="${sx.toFixed(1)}" y2="${sy.toFixed(1)}" stroke-width="2.4" stroke-dasharray="4 4"/>
+            <polyline points="${(sx - 5).toFixed(1)},${(sy + 6).toFixed(1)} ${sx.toFixed(1)},${sy.toFixed(1)} ${(sx + 5).toFixed(1)},${(sy + 6).toFixed(1)}" stroke-width="2.6"/>
+          </g>`;
+        }
+        case "foot_lift_L":
+        case "foot_lift_R": {
+          const tag = effect === "foot_lift_L" ? "L" : "R";
+          const foot = effect === "foot_lift_L" ? fk.legL.ankle : fk.legR.ankle;
+          return `<g>
+            <circle cx="${(foot.x + 6).toFixed(1)}" cy="${(foot.y + 1).toFixed(1)}" r="${(10 + 2 * pulse).toFixed(1)}" fill="none" stroke="${accent}" stroke-width="2" opacity="${(0.65 * pulse).toFixed(2)}"/>
+            <text x="128" y="166" text-anchor="middle" fill="${accent}" font-family="ui-monospace, monospace" font-size="10" font-weight="700" opacity="0.95">${tag}</text>
+          </g>`;
+        }
+        case "chin_arrow": {
+          const ax = fk.head.x + 30 - (0.5 - 0.5 * Math.cos(t * 2.6)) * 10, ay = fk.head.y + 4;
+          return `<g fill="none" stroke="${accent}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.95">
+            <line x1="${(ax + 16).toFixed(1)}" y1="${ay.toFixed(1)}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}"/>
+            <polyline points="${(ax + 6).toFixed(1)},${(ay - 5).toFixed(1)} ${ax.toFixed(1)},${ay.toFixed(1)} ${(ax + 6).toFixed(1)},${(ay + 5).toFixed(1)}"/>
+          </g>`;
+        }
+        case "lift_arrow": {
+          const lx = fk.head.x - 20, rx = fk.head.x + 20, yBot = fk.head.y + 8, yTop = fk.head.y - 12 - (0.5 - 0.5 * Math.cos(t * 2.4)) * 6;
+          return `<g fill="none" stroke="${accent}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="${(0.6 + 0.4 * pulse).toFixed(2)}">
+            <line x1="${lx.toFixed(1)}" y1="${yBot.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${yTop.toFixed(1)}"/>
+            <polyline points="${(lx - 4.5).toFixed(1)},${(yTop + 5).toFixed(1)} ${lx.toFixed(1)},${yTop.toFixed(1)} ${(lx + 4.5).toFixed(1)},${(yTop + 5).toFixed(1)}"/>
+            <line x1="${rx.toFixed(1)}" y1="${yBot.toFixed(1)}" x2="${rx.toFixed(1)}" y2="${yTop.toFixed(1)}"/>
+            <polyline points="${(rx - 4.5).toFixed(1)},${(yTop + 5).toFixed(1)} ${rx.toFixed(1)},${yTop.toFixed(1)} ${(rx + 4.5).toFixed(1)},${(yTop + 5).toFixed(1)}"/>
+          </g>`;
+        }
+        case "chest_open": {
+          const cx = fk.shoulder.x + 14, cy = fk.shoulder.y + 6, spread = 5 + 5 * (0.5 - 0.5 * Math.cos(t * 2.6));
+          return `<g fill="none" stroke="${accent}" stroke-width="2.6" stroke-linecap="round" opacity="${(0.5 + 0.45 * pulse).toFixed(2)}">
+            <path d="M ${(cx + spread).toFixed(1)} ${(cy - 10).toFixed(1)} Q ${(cx + spread + 8).toFixed(1)} ${cy.toFixed(1)} ${(cx + spread).toFixed(1)} ${(cy + 10).toFixed(1)}"/>
+            <path d="M ${(fk.armR.elbow.x - 8 - spread * 0.5).toFixed(1)} ${(fk.armR.elbow.y - 6).toFixed(1)} Q ${(fk.armR.elbow.x - 14 - spread * 0.5).toFixed(1)} ${fk.armR.elbow.y.toFixed(1)} ${(fk.armR.elbow.x - 8 - spread * 0.5).toFixed(1)} ${(fk.armR.elbow.y + 6).toFixed(1)}"/>
+          </g>`;
+        }
+        case "reach_up": {
+          const hx = fk.armR.hand.x, hy = fk.armR.hand.y - 10 - Math.abs(slide) * 0.7;
+          return `<g fill="none" stroke="${accent}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="${(0.55 + 0.4 * pulse).toFixed(2)}">
+            <path d="M ${(hx - 12).toFixed(1)} ${(hy + 6).toFixed(1)} Q ${hx.toFixed(1)} ${(hy - 4).toFixed(1)} ${(hx + 12).toFixed(1)} ${(hy + 6).toFixed(1)}"/>
+            <path d="M ${(hx - 7).toFixed(1)} ${(hy + 12).toFixed(1)} Q ${hx.toFixed(1)} ${(hy + 5).toFixed(1)} ${(hx + 7).toFixed(1)} ${(hy + 12).toFixed(1)}" opacity="0.5"/>
+          </g>`;
+        }
+        case "spine_wave": {
+          const wx = fk.spineCtrl.x - 15, wy = fk.spineCtrl.y;
+          return `<g fill="none" stroke="${accent}" stroke-width="2.6" stroke-linecap="round" opacity="0.88">
+            <path d="M ${(wx + 4).toFixed(1)} ${(wy - 18).toFixed(1)} Q ${(wx - 10).toFixed(1)} ${wy.toFixed(1)} ${(wx + 4).toFixed(1)} ${(wy + 18).toFixed(1)}" stroke-dasharray="5 4"/>
+            <circle cx="${wx.toFixed(1)}" cy="${wy.toFixed(1)}" r="3.5" fill="${accent}"/>
+          </g>`;
+        }
+        case "hip_glow":
+          return `<g fill="none" stroke="${accent}" stroke-width="2.4" opacity="${(0.5 + 0.45 * pulse).toFixed(2)}">
+            <circle cx="${fk.pelvis.x.toFixed(1)}" cy="${fk.pelvis.y.toFixed(1)}" r="${(13 + 3 * pulse).toFixed(1)}" stroke-dasharray="5 4"/>
+          </g>`;
+        case "ankle_arrow": {
+          const tx = fk.legR.toe.x + 12, ty = fk.legR.toe.y;
+          return `<g fill="none" stroke="${accent}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.92">
+            <path d="M ${tx.toFixed(1)} ${(ty - 12).toFixed(1)} Q ${(tx + 8).toFixed(1)} ${ty.toFixed(1)} ${tx.toFixed(1)} ${(ty + 12).toFixed(1)}"/>
+            <polyline points="${(tx - 3).toFixed(1)},${(ty - 7).toFixed(1)} ${tx.toFixed(1)},${(ty - 12).toFixed(1)} ${(tx + 4).toFixed(1)},${(ty - 8).toFixed(1)}"/>
+            <polyline points="${(tx - 3).toFixed(1)},${(ty + 7).toFixed(1)} ${tx.toFixed(1)},${(ty + 12).toFixed(1)} ${(tx + 4).toFixed(1)},${(ty + 8).toFixed(1)}"/>
+          </g>`;
+        }
+        case "rise_arrow": {
+          const rx = fk.pelvis.x + 30, yTop = 122 - (0.5 - 0.5 * Math.cos(t * 3.5)) * 10;
+          return `<g fill="none" stroke="${accent}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.92">
+            <line x1="${rx.toFixed(1)}" y1="152" x2="${rx.toFixed(1)}" y2="${yTop.toFixed(1)}"/>
+            <polyline points="${(rx - 5).toFixed(1)},${(yTop + 6).toFixed(1)} ${rx.toFixed(1)},${yTop.toFixed(1)} ${(rx + 5).toFixed(1)},${(yTop + 6).toFixed(1)}"/>
+          </g>`;
+        }
+        case "squat_depth": {
+          const qx = fk.pelvis.x - 22, qy = fk.pelvis.y - 6 + slide * 0.4;
+          return `<g fill="none" stroke="${accent}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="${(0.55 + 0.4 * pulse).toFixed(2)}">
+            <polyline points="${(qx - 5).toFixed(1)},${(qy - 5).toFixed(1)} ${qx.toFixed(1)},${qy.toFixed(1)} ${(qx + 5).toFixed(1)},${(qy - 5).toFixed(1)}"/>
+            <polyline points="${(qx - 5).toFixed(1)},${(qy + 2).toFixed(1)} ${qx.toFixed(1)},${(qy + 7).toFixed(1)} ${(qx + 5).toFixed(1)},${(qy + 2).toFixed(1)}" opacity="0.55"/>
+          </g>`;
+        }
+        default:
+          return "";
+      }
+    }
+
+    function buildRigPropsMarkup(s) {
+      let html = `<line x1="22" y1="${RIG_DIM.FLOOR_Y}" x2="178" y2="${RIG_DIM.FLOOR_Y}" stroke="${RIG_SKIN.floor}" stroke-width="2" stroke-linecap="round"/>`;
+      if (s.deskOpacity > 0.02) {
+        const op = Math.max(0, Math.min(1, s.deskOpacity)).toFixed(2);
+        html += `<g opacity="${op}" fill="none" stroke="${RIG_SKIN.propDesk}" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="128" y1="108" x2="180" y2="108" stroke-width="4.5"/>
+          <line x1="168" y1="108" x2="168" y2="${RIG_DIM.FLOOR_Y}" stroke-width="3.2" opacity="0.65"/>
+          <line x1="146" y1="106" x2="164" y2="96" stroke-width="2.8" opacity="0.8"/>
+          <line x1="158" y1="106" x2="158" y2="99" stroke-width="2.8" opacity="0.65"/>
+          <line x1="164" y1="96" x2="169" y2="66" stroke-width="4" opacity="0.9"/>
+        </g>`;
+      }
+      if (s.footrestOpacity > 0.02) {
+        const op = Math.max(0, Math.min(1, s.footrestOpacity)).toFixed(2);
+        html += `<g opacity="${op}"><rect x="112" y="153" width="32" height="19" rx="5" fill="${RIG_SKIN.propSoft}" stroke="${RIG_SKIN.propMain}" stroke-width="2.2"/></g>`;
+      }
+      if (s.chairOpacity > 0.02) {
+        const op = Math.max(0, Math.min(1, s.chairOpacity)).toFixed(2);
+        const cx = s.chairX, seatY = 138;
+        const leftBackOp = Math.max(0, 1 - s.chairFlip);
+        const rightBackOp = Math.max(0, s.chairFlip);
+        const backRad = (s.chairBackAngle - 90) * DEG2RAD;
+        const bLx1 = cx - 20, bLx2 = bLx1 + Math.cos(backRad) * 52, bLy2 = seatY + Math.sin(backRad) * 52;
+        const bRx1 = cx + 20;
+        html += `<g opacity="${op}" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="${cx.toFixed(1)}" y1="${seatY}" x2="${cx.toFixed(1)}" y2="${RIG_DIM.FLOOR_Y - 1}" stroke="${RIG_SKIN.propSoft}" stroke-width="4"/>
+          <line x1="${(cx - 18).toFixed(1)}" y1="${RIG_DIM.FLOOR_Y - 1}" x2="${(cx + 18).toFixed(1)}" y2="${RIG_DIM.FLOOR_Y - 1}" stroke="${RIG_SKIN.propMain}" stroke-width="4"/>
+          <line x1="${(cx - 21).toFixed(1)}" y1="${seatY}" x2="${(cx + 21).toFixed(1)}" y2="${seatY}" stroke="${RIG_SKIN.propMain}" stroke-width="6.5"/>
+          ${leftBackOp > 0.02 ? `<g opacity="${leftBackOp.toFixed(2)}">
+            <line x1="${bLx1.toFixed(1)}" y1="${seatY}" x2="${bLx2.toFixed(1)}" y2="${bLy2.toFixed(1)}" stroke="${RIG_SKIN.propMain}" stroke-width="6"/>
+            <line x1="${(bLx2 + Math.cos(backRad) * 8).toFixed(1)}" y1="${(bLy2 + Math.sin(backRad) * 8).toFixed(1)}" x2="${(bLx2 + Math.cos(backRad) * 16).toFixed(1)}" y2="${(bLy2 + Math.sin(backRad) * 16).toFixed(1)}" stroke="${RIG_SKIN.propMain}" stroke-width="7.5" opacity="0.75"/>
+          </g>` : ""}
+          ${rightBackOp > 0.02 ? `<g opacity="${rightBackOp.toFixed(2)}"><line x1="${bRx1.toFixed(1)}" y1="${seatY}" x2="${(bRx1 + 2).toFixed(1)}" y2="${seatY - 50}" stroke="${RIG_SKIN.propMain}" stroke-width="6.5"/></g>` : ""}
+        </g>`;
+      }
+      return html;
+    }
+
+    function renderRigFrame(svgEl, pose) {
+      if (!svgEl) return;
+      const pool = getPosturePool(pose);
+      const accent = pool.color;
+      const fk = solveRigFK(rigState.val);
+      const spinePath = `M ${fk.pelvis.x.toFixed(1)} ${fk.pelvis.y.toFixed(1)} Q ${fk.spineCtrl.x.toFixed(1)} ${fk.spineCtrl.y.toFixed(1)} ${fk.shoulder.x.toFixed(1)} ${fk.shoulder.y.toFixed(1)}`;
+      svgEl.innerHTML = `
+        <defs>
+          <radialGradient id="rigHaloHealth" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="${accent}" stop-opacity="0.24"/>
+            <stop offset="100%" stop-color="${accent}" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="${fk.spineCtrl.x.toFixed(1)}" cy="${fk.spineCtrl.y.toFixed(1)}" r="62" fill="url(#rigHaloHealth)"/>
+        ${buildRigPropsMarkup(rigState.val)}
+        <g fill="none" stroke="${RIG_SKIN.backLimb}" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="${fk.pelvis.x.toFixed(1)}" y1="${fk.pelvis.y.toFixed(1)}" x2="${fk.legL.knee.x.toFixed(1)}" y2="${fk.legL.knee.y.toFixed(1)}" stroke-width="11.2"/>
+          <line x1="${fk.legL.knee.x.toFixed(1)}" y1="${fk.legL.knee.y.toFixed(1)}" x2="${fk.legL.ankle.x.toFixed(1)}" y2="${fk.legL.ankle.y.toFixed(1)}" stroke-width="9.2"/>
+          <line x1="${fk.legL.ankle.x.toFixed(1)}" y1="${fk.legL.ankle.y.toFixed(1)}" x2="${fk.legL.toe.x.toFixed(1)}" y2="${fk.legL.toe.y.toFixed(1)}" stroke-width="7.2"/>
+          <line x1="${fk.shoulder.x.toFixed(1)}" y1="${fk.shoulder.y.toFixed(1)}" x2="${fk.armL.elbow.x.toFixed(1)}" y2="${fk.armL.elbow.y.toFixed(1)}" stroke-width="9.2"/>
+          <line x1="${fk.armL.elbow.x.toFixed(1)}" y1="${fk.armL.elbow.y.toFixed(1)}" x2="${fk.armL.hand.x.toFixed(1)}" y2="${fk.armL.hand.y.toFixed(1)}" stroke-width="7.8"/>
+        </g>
+        <path d="${spinePath}" fill="none" stroke="${RIG_SKIN.torso}" stroke-width="16.5" stroke-linecap="round"/>
+        <g>
+          <circle cx="${fk.head.x.toFixed(1)}" cy="${fk.head.y.toFixed(1)}" r="${RIG_DIM.HEAD_R}" fill="${RIG_SKIN.head}"/>
+          <circle cx="${fk.visor.x.toFixed(1)}" cy="${fk.visor.y.toFixed(1)}" r="2.3" fill="${RIG_SKIN.visor}"/>
+        </g>
+        <g fill="none" stroke="${RIG_SKIN.frontLimb}" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="${fk.pelvis.x.toFixed(1)}" y1="${fk.pelvis.y.toFixed(1)}" x2="${fk.legR.knee.x.toFixed(1)}" y2="${fk.legR.knee.y.toFixed(1)}" stroke-width="11.2"/>
+          <line x1="${fk.legR.knee.x.toFixed(1)}" y1="${fk.legR.knee.y.toFixed(1)}" x2="${fk.legR.ankle.x.toFixed(1)}" y2="${fk.legR.ankle.y.toFixed(1)}" stroke-width="9.2"/>
+          <line x1="${fk.legR.ankle.x.toFixed(1)}" y1="${fk.legR.ankle.y.toFixed(1)}" x2="${fk.legR.toe.x.toFixed(1)}" y2="${fk.legR.toe.y.toFixed(1)}" stroke-width="7.2"/>
+          <line x1="${fk.shoulder.x.toFixed(1)}" y1="${fk.shoulder.y.toFixed(1)}" x2="${fk.armR.elbow.x.toFixed(1)}" y2="${fk.armR.elbow.y.toFixed(1)}" stroke-width="9.2"/>
+          <line x1="${fk.armR.elbow.x.toFixed(1)}" y1="${fk.armR.elbow.y.toFixed(1)}" x2="${fk.armR.hand.x.toFixed(1)}" y2="${fk.armR.hand.y.toFixed(1)}" stroke-width="7.8"/>
+        </g>
+        ${buildRigCueMarkup(pose, fk, accent, rigState.elapsed)}`;
+    }
+
+    function stopRigLoop() {
+      if (rigState.rafId) {
+        cancelAnimationFrame(rigState.rafId);
+        rigState.rafId = 0;
+      }
+    }
+
+    function rigTick(now) {
+      if (state.view !== "health") {
+        rigState.rafId = 0;
+        return;
+      }
+      const rawDt = rigState.lastTs ? (now - rigState.lastTs) / 1000 : 0.016;
+      rigState.lastTs = now;
+      const dt = Math.min(Math.max(rawDt, 0.001), 0.033);
+      rigState.elapsed += dt;
+
+      const pose = getCurrentPosture();
+      if (!rigState.initialized) initRigSpringFrom(pose);
+      stepRigSprings(pose, dt);
+
+      const svgEl = document.getElementById("posture-rig-svg");
+      if (svgEl) renderRigFrame(svgEl, pose);
+
+      rigState.rafId = requestAnimationFrame(rigTick);
+    }
+
+    function syncRigLoop() {
+      if (state.view === "health") {
+        const pose = getCurrentPosture();
+        if (!rigState.initialized) initRigSpringFrom(pose);
+        const svgEl = document.getElementById("posture-rig-svg");
+        if (svgEl) renderRigFrame(svgEl, pose);
+        if (!rigState.rafId) {
+          rigState.lastTs = performance.now();
+          rigState.rafId = requestAnimationFrame(rigTick);
+        }
+      } else {
+        stopRigLoop();
+      }
+    }
 
     const state = {
       nowMs: Date.now(),
@@ -1354,9 +2151,21 @@
       return state.compactMode || "slim";
     }
 
+    function getActiveAgyChoicesCount() {
+      if (!state.alerts || state.alerts.length === 0) return 0;
+      let idx = state.alerts.findIndex(a => a.id === state.activeAlertId);
+      if (idx < 0) idx = 0;
+      const item = state.alerts[idx];
+      return (item && Array.isArray(item.choices)) ? Math.min(4, item.choices.length) : 0;
+    }
+
     function computeMainSize(view) {
-      if (view === "agy") return { w: 460, h: state.toastText ? 196 : 180, r: 28 };
-      if (view === "health") return { w: 460, h: 184, r: 28 };
+      if (view === "agy") {
+        const cCount = getActiveAgyChoicesCount();
+        const baseH = cCount > 0 ? Math.min(248, 158 + cCount * 24) : (state.toastText ? 196 : 180);
+        return { w: 460, h: baseH, r: 28 };
+      }
+      if (view === "health") return { w: 460, h: 192, r: 28 };
       if (view === "overview") {
         const total = state.alerts.length + state.working.length;
         return { w: 460, h: total > 3 ? 236 : 190, r: 28 };
@@ -1711,6 +2520,7 @@
         }
 
         if (focusKind === "health" && state.health.alertActive) {
+          primeRigFromThinker();
           state.view = "health";
           state.pinned = false;
           state.manualHealthOpen = false;
@@ -1965,7 +2775,19 @@
                </div>
              </div>`;
 
-        renderKey = `agy-${state.resolvedLang}-${item.id}-${item.source}-${item.kind}-${!!item.canDecide}-${sessionTitle}-${subMeta}-${displaySummary}-${idx}-${state.alerts.length}-${waitText}-${state.health.alertActive}-${state.copyTip}-${state.toastText}-${state.pinned}-${getEffectiveCompactMode()}`;
+        const choicesArr = Array.isArray(item.choices) ? item.choices.slice(0, 4) : [];
+        const choicesKey = choicesArr.map(c => `${c.index}:${c.label}`).join("|");
+        const choicesHtml = choicesArr.length > 0
+          ? `<div class="choice-list">${choicesArr.map(c =>
+              `<button class="choice-btn" data-action="agy-choose" data-index="${c.index}" data-id="${escapeHtml(item.id)}" title="${escapeHtml(c.description || c.label)}">
+                 <span class="choice-idx">${c.index}</span>
+                 <span class="choice-label">${escapeHtml(c.label)}</span>
+                 ${c.recommended ? `<span class="choice-rec">★</span>` : ""}
+               </button>`
+            ).join("")}</div>`
+          : "";
+
+        renderKey = `agy-${state.resolvedLang}-${item.id}-${item.source}-${item.kind}-${!!item.canDecide}-${choicesKey}-${sessionTitle}-${subMeta}-${displaySummary}-${idx}-${state.alerts.length}-${waitText}-${state.health.alertActive}-${state.copyTip}-${state.toastText}-${state.pinned}-${getEffectiveCompactMode()}`;
         const actionRowHtml = item.canDecide
           ? `<div class="actions">
               <div class="btn-group">
@@ -2000,6 +2822,7 @@
                     </div>
                   </div>
                   <div class="hero-body">${escapeHtml(displaySummary)}</div>
+                  ${choicesHtml}
                   ${toastHtml}
                 </div>
                 ${actionRowHtml}
@@ -2008,10 +2831,12 @@
             </div>
           </div>`;
       } else if (state.view === "health") {
-        mainIsland.classList.add("glow-green");
-        const act = ACTIONS[state.health.actionIndex % ACTIONS.length];
-        const actTitle = (isEn() && act.title_en) ? act.title_en : act.title;
-        const actTip = (isEn() && act.tip_en) ? act.tip_en : act.tip;
+        const pose = getCurrentPosture();
+        const pool = getPosturePool(pose);
+        const actTitle = (isEn() && pose.title_en) ? pose.title_en : pose.title;
+        const actTip = (isEn() && pose.tip_en) ? pose.tip_en : pose.tip;
+        const actSec = pose.seconds || 20;
+        const poolLabel = isEn() ? pool.labelEn : pool.labelZh;
         const curInt = state.health.intervalMinutes || 50;
         const intervals = [30, 45, 50, 60].map(m =>
           `<button class="int-chip ${curInt === m ? 'active' : ''}" data-action="set-interval" data-val="${m}">${m}m</button>`
@@ -2024,48 +2849,57 @@
           ? (isDue ? `${curInt}m Due` : `Seated ${mins}/${curInt}m`)
           : (isDue ? `坐满 ${curInt}m` : `坐姿 ${mins}/${curInt}m`);
         const metaText = isEn()
-          ? `${state.health.todayCount} today${pauseTag}`
+          ? `${state.health.todayCount}x${pauseTag}`
           : `今日 ${state.health.todayCount} 次${pauseTag}`;
 
         const cdPct = (state.countdown.active || state.countdown.paused) && state.countdown.total > 0
           ? Math.round(((state.countdown.total - state.countdown.remain) / state.countdown.total) * 100)
           : 0;
-        let cdLabel = isEn() ? `Start ${act.seconds}s ▶` : `开始跟练 ${act.seconds}s ▶`;
+        let cdLabel = isEn() ? `Start ${actSec}s ▶` : `开始跟练 ${actSec}s ▶`;
         if (state.countdown.active) {
           cdLabel = isEn() ? `${state.countdown.remain}s left (Pause)` : `跟练中 ${state.countdown.remain}s（点暂停）`;
         } else if (state.countdown.paused) {
           cdLabel = isEn() ? `Paused ${state.countdown.remain}s (Resume ▶)` : `已暂停 ${state.countdown.remain}s（继续 ▶）`;
         }
 
-        renderKey = `health-${state.resolvedLang}-${state.health.actionIndex}-${state.alerts.length}-${mins}-${curInt}-${isDue}-${state.health.todayCount}-${state.health.paused}-${state.health.pauseRemainMinutes}-${state.countdown.active}-${state.countdown.paused}-${state.countdown.remain}-${state.pinned}-${getEffectiveCompactMode()}`;
+        const rerollSvg = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>`;
+        const ackSvg = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+        mainIsland.classList.add("glow-green");
+        renderKey = `health-rig-${state.resolvedLang}-${state.health.actionIndex}-${pose.id}-${state.alerts.length}-${mins}-${curInt}-${isDue}-${state.health.todayCount}-${state.health.paused}-${state.health.pauseRemainMinutes}-${state.countdown.active}-${state.countdown.paused}-${state.countdown.remain}-${state.pinned}-${getEffectiveCompactMode()}`;
         html = `
-          <div class="notch-shell ambient-green${enterCls}">
+          <div class="notch-shell${enterCls}" style="background:radial-gradient(circle at 16% 62%, ${pool.ambient} 0%, rgba(0,0,0,0) 58%);">
             ${renderNotchTopBar("health")}
-            <div class="notch-split">
-              <div class="split-main">
-                <div>
-                  <div class="card-top-left" style="margin-bottom:4px;">
-                    <span class="badge" style="background:rgba(34,197,94,0.2);color:#4ade80;border-color:rgba(34,197,94,0.45)">${escapeHtml(badgeText)}</span>
-                    <span class="meta-text">${escapeHtml(metaText)}</span>
-                  </div>
-                  <div class="main-title">${escapeHtml(actTitle)}${isEn() ? ` (${act.seconds}s)` : `（${act.seconds} 秒）`}</div>
-                  <div class="sub-tip">${escapeHtml(actTip)}</div>
-                  <div class="countdown-track"><div id="countdown-fill" class="countdown-fill" style="width:${cdPct}%"></div></div>
+            <div class="posture-layout">
+              <div class="posture-left">
+                <div class="posture-stage" data-action="health-shuffle" title="${isEn() ? 'Click for another random posture' : '点击随机换一个坐姿'}" style="border-color:${pool.border};">
+                  <svg id="posture-rig-svg" viewBox="0 0 200 200"></svg>
                 </div>
-                <div class="actions">
-                  <button id="btn-countdown" class="btn" style="background:#22c55e;color:#052e16" data-action="health-countdown" data-sec="${act.seconds}">
+                <div class="posture-intervals">${intervals}</div>
+              </div>
+              <div class="posture-right">
+                <div>
+                  <div class="posture-meta-row">
+                    <span class="pool-pill" style="background:${pool.bg};color:${pool.color};border-color:${pool.border};">${escapeHtml(poolLabel)}</span>
+                    <span class="meta-text">${escapeHtml(badgeText)}</span>
+                    <span class="meta-text" style="margin-left:auto;">${escapeHtml(metaText)}</span>
+                  </div>
+                  <div class="posture-title-row">
+                    <div class="posture-title">${escapeHtml(actTitle)}</div>
+                    <span class="posture-dur">${actSec}s</span>
+                  </div>
+                  <div class="posture-cue">${escapeHtml(actTip)}</div>
+                  <div class="countdown-track" style="margin-top:6px;"><div id="countdown-fill" class="countdown-fill" style="width:${cdPct}%;background:${pool.color};"></div></div>
+                </div>
+                <div class="posture-actions">
+                  <button id="btn-countdown" class="btn" style="background:${pool.color};color:#05070b;padding:5px 12px;font-size:11.5px;" data-action="health-countdown" data-sec="${actSec}">
                     ${cdLabel}
                   </button>
-                </div>
-              </div>
-              <div class="split-side">
-                <div class="side-title"><span>${isEn() ? 'Interval' : '久坐周期'}</span></div>
-                <div class="int-chips" style="flex-wrap:wrap;gap:4px;">${intervals}</div>
-                <div style="display:flex;flex-wrap:wrap;gap:5px;">
-                  <button class="switch-chip" data-action="health-done">${isEn() ? "Done ✓" : "已动 ✓"}</button>
-                  <button class="switch-chip" data-action="health-shuffle">${isEn() ? "Next" : "换动作"}</button>
-                  <button class="switch-chip" data-action="health-snooze">+5m</button>
-                  <button class="switch-chip" data-action="toggle-pause">${state.health.paused ? (isEn() ? 'Resume' : '恢复') : (isEn() ? 'Pause' : '暂停')}</button>
+                  <div class="btn-group">
+                    <button class="switch-chip" data-action="health-snooze" title="${isEn() ? 'Snooze 5m' : '5 分钟后再提醒'}">+5m</button>
+                    <button class="posture-icon-btn" data-action="health-shuffle" title="${isEn() ? 'Random Posture' : '随机换个坐姿'}">${rerollSvg}</button>
+                    <button class="posture-icon-btn ack-btn" data-action="health-done" title="${isEn() ? 'Done & Reset' : '已换姿，打卡收起'}">${ackSvg}</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -2163,6 +2997,7 @@
       renderHealthOrb();
       renderContextMenu();
       updateIdleGhost();
+      syncRigLoop();
       scheduleHitRectSync();
     }
 
@@ -2426,6 +3261,22 @@
           render(true);
           break;
         }
+        case "agy-choose": {
+          const choiceIndex = parseInt(target.getAttribute("data-index") || "0", 10);
+          if (choiceIndex >= 1) {
+            state.alerts = state.alerts.filter(a => a.id !== id);
+            if (state.activeAlertId === id) state.activeAlertId = "";
+            clearAutoCollapseTimer();
+            state.ctxOpen = false;
+            state.manualHealthOpen = false;
+            state.pinned = false;
+            state.view = "compact";
+            postHost({ type: "agy_choose", id, index: choiceIndex });
+            resolveAutoView(false, "");
+            render(true);
+          }
+          break;
+        }
         case "agy-dismiss":
           state.alerts = state.alerts.filter(a => a.id !== id);
           if (state.activeAlertId === id) state.activeAlertId = "";
@@ -2480,15 +3331,22 @@
           }
           render(true);
           break;
-        case "health-shuffle":
+        case "health-shuffle": {
           resetCountdown();
           state.pinned = true;
           state.manualHealthOpen = true;
-          state.health.actionIndex = (state.health.actionIndex + 1) % ACTIONS.length;
+          const cnt = Math.max(1, ACTIONS.length);
+          let nextIdx = Math.floor(Math.random() * cnt);
+          if (cnt > 1 && nextIdx === (state.health.actionIndex % cnt)) {
+            nextIdx = (nextIdx + 1 + Math.floor(Math.random() * (cnt - 1))) % cnt;
+          }
+          state.health.actionIndex = nextIdx;
+          kickRigEnergy();
           armAutoCollapse(60000);
-          postHost({ type: "health_shuffle" });
+          postHost({ type: "health_shuffle", index: nextIdx });
           render(true);
           break;
+        }
         case "health-snooze":
           resetCountdown();
           clearAutoCollapseTimer();

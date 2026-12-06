@@ -178,7 +178,7 @@ Write-Host ("  [{0}] {1,-22} installMerge={2} cleanUninstall={3}" -f ($(if($cIns
 
 & (Join-Path $Root "adapters\codex-cli\install.ps1") -ConfigPath $tmpCodexCfg | Out-Null
 $xInstalled = Get-Content $tmpCodexCfg -Raw -Encoding UTF8
-$xInstallOk = ($xInstalled -match "existing-codex-hook") -and ($xInstalled -match "island-hook\.exe") -and ($xInstalled -match "PermissionRequest")
+$xInstallOk = ($xInstalled -match "existing-codex-hook") -and ($xInstalled -match "island-hook\.exe") -and ($xInstalled -match "PermissionRequest") -and ($xInstalled -notmatch '\\"[^"]*island-hook\.exe')
 & (Join-Path $Root "adapters\codex-cli\uninstall.ps1") -ConfigPath $tmpCodexCfg | Out-Null
 $xRemoved = Get-Content $tmpCodexCfg -Raw -Encoding UTF8
 $xRemoveOk = ($xRemoved -match "existing-codex-hook") -and ($xRemoved -notmatch "island-hook\.exe")

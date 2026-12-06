@@ -410,6 +410,7 @@ namespace AgentIsland
             string summary = "";
             bool isPermission = false;
 
+            List<Dictionary<string, object>> choices = null;
             if (string.Equals(ev, "UserPromptSubmit", StringComparison.OrdinalIgnoreCase))
             {
                 kind = "working";
@@ -422,7 +423,9 @@ namespace AgentIsland
                 if (!IsUserInputToolName(toolName)) return null;
                 kind = "needs_decision";
                 title = "等你输入";
-                string qBrief = ExtractToolInputBrief(root);
+                choices = ExtractStructuredChoicesFromRoot(root);
+                string qOnly = choices != null && choices.Count > 0 ? ExtractFirstQuestionText(root) : "";
+                string qBrief = !string.IsNullOrEmpty(qOnly) ? qOnly : ExtractToolInputBrief(root);
                 summary = !string.IsNullOrEmpty(qBrief) ? qBrief : "Codex 等待你的选择或输入";
             }
             else if (string.Equals(ev, "PermissionRequest", StringComparison.OrdinalIgnoreCase))
@@ -480,6 +483,10 @@ namespace AgentIsland
                 evt["requestId"] = reqId;
                 evt["canDecide"] = true;
                 evt["decisionTimeoutMs"] = waitMs;
+            }
+            if (choices != null && choices.Count > 0)
+            {
+                evt["choices"] = choices;
             }
 
             WriteInboxEvent(serializer, evt);
@@ -1065,10 +1072,28 @@ namespace AgentIsland
             foreach (object o in opts)
             {
                 if (o == null) continue;
-                string raw = o.ToString().Trim();
+                string raw = "";
+                var optDict = o as Dictionary<string, object>;
+                if (optDict != null)
+                {
+                    foreach (string k in new[] { "label", "title", "text", "value", "name" })
+                    {
+                        raw = GetString(optDict, k).Trim();
+                        if (!string.IsNullOrEmpty(raw)) break;
+                    }
+                }
+                else
+                {
+                    raw = o.ToString().Trim();
+                }
+                if (string.IsNullOrEmpty(raw)) continue;
                 if (raw.StartsWith("(Recommended)", StringComparison.OrdinalIgnoreCase))
                 {
                     raw = raw.Substring("(Recommended)".Length).Trim();
+                }
+                if (raw.EndsWith("(Recommended)", StringComparison.OrdinalIgnoreCase))
+                {
+                    raw = raw.Substring(0, raw.Length - "(Recommended)".Length).Trim();
                 }
                 int dashIdx = raw.IndexOf(" — ", StringComparison.Ordinal);
                 if (dashIdx > 0) raw = raw.Substring(0, dashIdx).Trim();
@@ -1079,6 +1104,96 @@ namespace AgentIsland
                 if (labels.Count >= 3) break;
             }
             return string.Join(" / ", labels.ToArray());
+        }
+
+        private static string ExtractFirstQuestionText(Dictionary<string, object> root)
+        {
+            object tiObj;
+            if (root == null || !root.TryGetValue("tool_input", out tiObj)) return "";
+            var ti = tiObj as Dictionary<string, object>;
+            if (ti == null) return "";
+            object qObj;
+            if (!ti.TryGetValue("questions", out qObj)) return "";
+            IEnumerable enumerable = qObj as IEnumerable;
+            if (enumerable == null) return "";
+            foreach (object item in enumerable)
+            {
+                var qDict = item as Dictionary<string, object>;
+                if (qDict == null) continue;
+                string qText = CleanSnippet(GetString(qDict, "question"), 96);
+                if (string.IsNullOrEmpty(qText)) qText = CleanSnippet(GetString(qDict, "header"), 96);
+                if (!string.IsNullOrEmpty(qText)) return qText;
+            }
+            return "";
+        }
+
+        private static List<Dictionary<string, object>> ExtractStructuredChoicesFromRoot(Dictionary<string, object> root)
+        {
+            var result = new List<Dictionary<string, object>>();
+            object tiObj;
+            if (root == null || !root.TryGetValue("tool_input", out tiObj)) return result;
+            var ti = tiObj as Dictionary<string, object>;
+            if (ti == null) return result;
+            object qObj;
+            if (!ti.TryGetValue("questions", out qObj)) return result;
+            IEnumerable enumerable = qObj as IEnumerable;
+            if (enumerable == null) return result;
+
+            foreach (object item in enumerable)
+            {
+                var qDict = item as Dictionary<string, object>;
+                if (qDict == null) continue;
+                object optsObj;
+                if (!qDict.TryGetValue("options", out optsObj)) continue;
+                IEnumerable opts = optsObj as IEnumerable;
+                if (opts == null) continue;
+
+                int idx = 0;
+                foreach (object o in opts)
+                {
+                    if (o == null) continue;
+                    string raw = "";
+                    string desc = "";
+                    var optDict = o as Dictionary<string, object>;
+                    if (optDict != null)
+                    {
+                        foreach (string k in new[] { "label", "title", "text", "value", "name" })
+                        {
+                            raw = GetString(optDict, k).Trim();
+                            if (!string.IsNullOrEmpty(raw)) break;
+                        }
+                        desc = CleanSnippet(GetString(optDict, "description"), 40);
+                    }
+                    else
+                    {
+                        raw = o.ToString().Trim();
+                    }
+                    if (string.IsNullOrEmpty(raw)) continue;
+
+                    bool rec = false;
+                    if (raw.StartsWith("(Recommended)", StringComparison.OrdinalIgnoreCase))
+                    {
+                        rec = true;
+                        raw = raw.Substring("(Recommended)".Length).Trim();
+                    }
+                    if (raw.EndsWith("(Recommended)", StringComparison.OrdinalIgnoreCase))
+                    {
+                        rec = true;
+                        raw = raw.Substring(0, raw.Length - "(Recommended)".Length).Trim();
+                    }
+                    idx++;
+                    result.Add(new Dictionary<string, object>
+                    {
+                        { "index", idx },
+                        { "label", CleanSnippet(raw, 28) },
+                        { "description", desc },
+                        { "recommended", rec }
+                    });
+                    if (result.Count >= 4) break;
+                }
+                break;
+            }
+            return result;
         }
 
         private static string GetString(Dictionary<string, object> dict, string key)

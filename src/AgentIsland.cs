@@ -143,6 +143,7 @@ namespace AgentIsland
         public string RequestId;
         public bool CanDecide;
         public long DecisionDeadlineMs;
+        public List<Dictionary<string, object>> Choices;
         public DateTime LastTranscriptWriteUtc;
         public DateTime LastAnnotationWriteUtc;
         public long Timestamp;
@@ -237,6 +238,7 @@ namespace AgentIsland
         private const uint KEYEVENTF_KEYUP = 0x0002;
         private const ushort VK_CONTROL = 0x11;
         private const ushort VK_RETURN = 0x0D;
+        private const ushort VK_DOWN = 0x28;
         private const ushort VK_A = 0x41;
         private const ushort VK_K = 0x4B;
         private const ushort VK_V = 0x56;
@@ -510,6 +512,10 @@ namespace AgentIsland
             Directory.CreateDirectory(_inboxDir);
             Directory.CreateDirectory(_decisionDir);
             LoadActions();
+            if (string.IsNullOrEmpty(_selfTestDir) && _actions.Count > 0)
+            {
+                _actionIndex = _rng.Next(0, _actions.Count);
+            }
             if (!string.IsNullOrEmpty(_selfTestDir))
             {
                 Directory.CreateDirectory(_selfTestDir);
@@ -1072,6 +1078,10 @@ namespace AgentIsland
             var reloadUi = new ToolStripMenuItem("热重载前端与动作库 (ui & actions.json)", null, (s, e) =>
             {
                 LoadActions();
+            if (string.IsNullOrEmpty(_selfTestDir) && _actions.Count > 0)
+            {
+                _actionIndex = _rng.Next(0, _actions.Count);
+            }
                 if (_coreWebView != null) _coreWebView.Reload();
             });
             var exitItem = new ToolStripMenuItem("退出 AgentIsland", null, (s, e) =>
@@ -1239,9 +1249,33 @@ namespace AgentIsland
                                     tc.TryGetValue("args", out argsObj);
                                     var targs = argsObj as Dictionary<string, object>;
 
-                                    if ((string.Equals(tname, "ask_question", StringComparison.OrdinalIgnoreCase) ||
-                                         string.Equals(tname, "request_user_input", StringComparison.OrdinalIgnoreCase)) &&
-                                        ageSec >= 2.0)
+                                    if (tname == "run_command" && targs != null)
+                                    {
+                                        string bypass = GetStr(targs, "BypassSandbox").Trim().Trim('"').ToLowerInvariant();
+                                        if (bypass == "true")
+                                        {
+                                            double waitSec = 5.0;
+                                            double parsedWait;
+                                            if (double.TryParse(GetStr(targs, "WaitMsBeforeAsync").Trim().Trim('"'), NumberStyles.Any, CultureInfo.InvariantCulture, out parsedWait) && parsedWait > 0)
+                                            {
+                                                waitSec = Math.Min(12.0, parsedWait / 1000.0);
+                                            }
+                                            double thresholdSec = Math.Max(5.0, waitSec + 1.5);
+                                            if (ageSec >= thresholdSec && !HasRecentTaskLog(session.TranscriptPath, createdUtc))
+                                            {
+                                                waitingForBlock = true;
+                                                blockKind = "needs_approval";
+                                                approvalTitle = "待批准命令";
+                                                string sum = TrimQuotes(GetStr(targs, "toolSummary"));
+                                                string cmd = TrimQuotes(GetStr(targs, "CommandLine"));
+                                                approvalSummary = !string.IsNullOrEmpty(sum) ? ("等待授权：" + sum) : ("等待授权：" + Shorten(cmd, 72));
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    else if ((string.Equals(tname, "ask_question", StringComparison.OrdinalIgnoreCase) ||
+                                              string.Equals(tname, "request_user_input", StringComparison.OrdinalIgnoreCase)) &&
+                                             ageSec >= 2.0)
                                     {
                                         waitingForBlock = true;
                                         blockKind = "needs_decision";
@@ -1301,6 +1335,27 @@ namespace AgentIsland
             }
 
             return newApprovalDetected;
+        }
+
+        private static bool HasRecentTaskLog(string transcriptPath, DateTime planCreatedUtc)
+        {
+            if (string.IsNullOrEmpty(transcriptPath) || planCreatedUtc == DateTime.MinValue) return false;
+            try
+            {
+                string logsDir = Path.GetDirectoryName(transcriptPath);
+                string sysGenDir = !string.IsNullOrEmpty(logsDir) ? Path.GetDirectoryName(logsDir) : "";
+                if (string.IsNullOrEmpty(sysGenDir)) return false;
+                string tasksDir = Path.Combine(sysGenDir, "tasks");
+                if (!Directory.Exists(tasksDir)) return false;
+
+                DateTime cutoff = planCreatedUtc.AddSeconds(-2.0);
+                foreach (string f in Directory.GetFiles(tasksDir, "task-*.log"))
+                {
+                    if (File.GetLastWriteTimeUtc(f) >= cutoff) return true;
+                }
+            }
+            catch { }
+            return false;
         }
 
         private static string ExtractRadarQuestionBrief(Dictionary<string, object> targs)
@@ -1524,7 +1579,7 @@ namespace AgentIsland
                 {
                     _healthAlertActive = true;
                     _snoozedUntil = null;
-                    _actionIndex = _rng.Next(0, Math.Max(1, _actions.Count));
+                    _actionIndex = PickRandomActionIndex();
                     PlayAlertSound(true);
                     PushStateToUi(true, "health");
                     UpdateTrayTooltip();
@@ -1639,12 +1694,24 @@ namespace AgentIsland
             PushStateToUi(false, null);
         }
 
+        private int PickRandomActionIndex()
+        {
+            int count = _actions.Count;
+            if (count <= 1) return 0;
+            int next = _rng.Next(0, count);
+            if (next == _actionIndex)
+            {
+                next = (next + 1 + _rng.Next(0, count - 1)) % count;
+            }
+            return next;
+        }
+
         private void TriggerTestHealth()
         {
             _seatedSeconds = _settings.BreakIntervalMinutes * 60;
             _healthAlertActive = true;
             _snoozedUntil = null;
-            _actionIndex = (_actionIndex + 1) % Math.Max(1, _actions.Count);
+            _actionIndex = PickRandomActionIndex();
             PlayAlertSound(true);
             EnsureTopMost();
             PushStateToUi(true, "health");
@@ -1775,6 +1842,74 @@ namespace AgentIsland
             PushStateToUi(false, null);
         }
 
+        private static List<Dictionary<string, object>> ParseChoicesList(Dictionary<string, object> dict)
+        {
+            var list = new List<Dictionary<string, object>>();
+            object rawObj;
+            if (dict == null || !dict.TryGetValue("choices", out rawObj) || rawObj == null) return list;
+            var enumerable = rawObj as System.Collections.IEnumerable;
+            if (enumerable == null || rawObj is string) return list;
+            foreach (object item in enumerable)
+            {
+                var d = item as Dictionary<string, object>;
+                if (d == null) continue;
+                int idx = GetInt(d, "index", list.Count + 1);
+                string label = GetStr(d, "label");
+                if (string.IsNullOrEmpty(label)) continue;
+                list.Add(new Dictionary<string, object>
+                {
+                    { "index", idx },
+                    { "label", label },
+                    { "description", GetStr(d, "description") },
+                    { "recommended", GetBool(d, "recommended") }
+                });
+                if (list.Count >= 4) break;
+            }
+            return list;
+        }
+
+        private void HandleChoiceSelection(string convId, int choiceIndex)
+        {
+            if (string.IsNullOrEmpty(convId) || choiceIndex < 1) return;
+            SessionItem item;
+            if (!_sessions.TryGetValue(convId, out item) || item == null) return;
+
+            long targetHwnd = item.TargetHwnd;
+            string projectHint = !string.IsNullOrEmpty(item.Project) ? item.Project : item.SessionName;
+
+            item.Choices = null;
+            item.Kind = "working";
+            item.Level = 0;
+            item.Title = "思考中";
+            item.Summary = ResolveEffectiveLanguage() == "en"
+                ? ("Selected option " + choiceIndex + " — resuming...")
+                : ("已选第 " + choiceIndex + " 项，正在继续执行…");
+            item.Timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+            UpdateTrayTooltip();
+            PushStateToUi(false, null);
+
+            IntPtr termHwnd = FocusTerminalWindow(targetHwnd, projectHint);
+            Log("ChoiceInject | conv=" + convId + " | idx=" + choiceIndex + " | hwnd=0x" + termHwnd.ToString("X"));
+            if (termHwnd == IntPtr.Zero) return;
+
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    System.Threading.Thread.Sleep(160);
+                    int downs = choiceIndex - 1;
+                    for (int i = 0; i < downs; i++)
+                    {
+                        SendSingleKey(VK_DOWN);
+                        System.Threading.Thread.Sleep(35);
+                    }
+                    SendSingleKey(VK_RETURN);
+                }
+                catch { }
+            });
+        }
+
         private void ArchiveAndRemoveSession(string convId)
         {
             if (string.IsNullOrEmpty(convId)) return;
@@ -1888,7 +2023,7 @@ namespace AgentIsland
                         _seatedSeconds = _settings.BreakIntervalMinutes * 60;
                         _healthAlertActive = true;
                         _snoozedUntil = null;
-                        _actionIndex = _rng.Next(0, Math.Max(1, _actions.Count));
+                        _actionIndex = PickRandomActionIndex();
                         hasHealthTest = true;
                         changed = true;
                         continue;
@@ -1964,6 +2099,7 @@ namespace AgentIsland
                         RequestId = canDecide ? requestId : "",
                         CanDecide = canDecide,
                         DecisionDeadlineMs = canDecide ? (nowMs + Math.Max(1000, decisionTimeoutMs - 1000)) : 0,
+                        Choices = ParseChoicesList(dict),
                         Timestamp = nowMs
                     };
 
@@ -2048,6 +2184,7 @@ namespace AgentIsland
                     { "summary", s.Summary },
                     { "canDecide", s.CanDecide },
                     { "requestId", s.RequestId ?? "" },
+                    { "choices", s.Choices ?? new List<Dictionary<string, object>>() },
                     { "targetHwnd", s.TargetHwnd },
                     { "timestamp", s.Timestamp }
                 })
@@ -2079,6 +2216,7 @@ namespace AgentIsland
                     { "summary", s.Summary },
                     { "canDecide", s.CanDecide },
                     { "requestId", s.RequestId ?? "" },
+                    { "choices", s.Choices ?? new List<Dictionary<string, object>>() },
                     { "targetHwnd", s.TargetHwnd },
                     { "timestamp", s.Timestamp }
                 })
@@ -2210,7 +2348,11 @@ namespace AgentIsland
                         break;
 
                     case "health_shuffle":
-                        _actionIndex = (_actionIndex + 1) % Math.Max(1, _actions.Count);
+                        int reqIdx = GetInt(msg, "index", -1);
+                        if (reqIdx >= 0 && reqIdx < _actions.Count)
+                            _actionIndex = reqIdx;
+                        else
+                            _actionIndex = PickRandomActionIndex();
                         PushStateToUi(false, null);
                         break;
 
@@ -2232,6 +2374,10 @@ namespace AgentIsland
 
                     case "agy_decide":
                         HandlePermissionDecision(GetStr(msg, "id"), GetStr(msg, "decision"));
+                        break;
+
+                    case "agy_choose":
+                        HandleChoiceSelection(GetStr(msg, "id"), GetInt(msg, "index", 0));
                         break;
 
                     case "agy_dismiss":
@@ -3024,16 +3170,25 @@ namespace AgentIsland
                             if (d == null) continue;
                             string title = GetStr(d, "title");
                             if (string.IsNullOrWhiteSpace(title)) continue;
-                            loaded.Add(new Dictionary<string, object>
+                            var item = new Dictionary<string, object>
                             {
                                 { "id", GetStr(d, "id") },
                                 { "category", GetStr(d, "category") },
+                                { "pool", GetStr(d, "pool") },
                                 { "title", title },
                                 { "title_en", GetStr(d, "title_en") },
-                                { "seconds", Math.Max(10, GetInt(d, "seconds", 45)) },
+                                { "seconds", Math.Max(10, GetInt(d, "seconds", 20)) },
                                 { "tip", GetStr(d, "tip") },
-                                { "tip_en", GetStr(d, "tip_en") }
-                            });
+                                { "tip_en", GetStr(d, "tip_en") },
+                                { "cueEffect", GetStr(d, "cueEffect") }
+                            };
+                            object bonesObj;
+                            if (d.TryGetValue("bones", out bonesObj) && bonesObj != null) item["bones"] = bonesObj;
+                            object propsObj;
+                            if (d.TryGetValue("props", out propsObj) && propsObj != null) item["props"] = propsObj;
+                            object loopObj;
+                            if (d.TryGetValue("loop", out loopObj) && loopObj != null) item["loop"] = loopObj;
+                            loaded.Add(item);
                         }
                     }
                 }
@@ -3214,22 +3369,43 @@ namespace AgentIsland
                     TranscriptPath = fakeTranscript,
                     Timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
                 };
-                // 1) BypassSandbox run_command MUST NOT trigger false-positive approval alarm
-                bool falsePositiveTriggered = CheckTranscriptApprovals();
-                bool stayedWorking = !falsePositiveTriggered && _sessions["radar-conv"].Kind == "working";
+                // 1) BypassSandbox run_command WITH active task-*.log MUST NOT trigger false-positive alarm
+                string radarDir = Path.Combine(_selfTestDir, "radar-conv");
+                string radarLogsDir = Path.Combine(radarDir, ".system_generated", "logs");
+                string radarTasksDir = Path.Combine(radarDir, ".system_generated", "tasks");
+                Directory.CreateDirectory(radarLogsDir);
+                Directory.CreateDirectory(radarTasksDir);
+                string radarCmdTranscript = Path.Combine(radarLogsDir, "transcript.jsonl");
+                string cmdCreatedAt = DateTime.UtcNow.AddSeconds(-14).ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
+                File.WriteAllText(radarCmdTranscript,
+                    "{\"step_index\":76,\"type\":\"PLANNER_RESPONSE\",\"status\":\"DONE\",\"created_at\":\"" + cmdCreatedAt + "\",\"tool_calls\":[{\"name\":\"run_command\",\"args\":{\"BypassSandbox\":\"true\",\"WaitMsBeforeAsync\":\"10000\",\"toolSummary\":\"Run demo\"}}]}\n",
+                    new UTF8Encoding(false));
+                string activeTaskLog = Path.Combine(radarTasksDir, "task-77.log");
+                File.WriteAllText(activeTaskLog, "running...\n", new UTF8Encoding(false));
+                _sessions["radar-conv"].TranscriptPath = radarCmdTranscript;
+                _sessions["radar-conv"].LastTranscriptWriteUtc = DateTime.MinValue;
+                bool fpWithTaskLog = CheckTranscriptApprovals();
+                bool noFpWhenRunning = !fpWithTaskLog && _sessions["radar-conv"].Kind == "working";
 
-                // 2) Stalled request_user_input / ask_question MUST be caught by radar
+                // 2) BypassSandbox run_command stalled > (waitSec + 1.5s) WITHOUT task-*.log MUST trigger needs_approval!
+                File.Delete(activeTaskLog);
+                _sessions["radar-conv"].LastTranscriptWriteUtc = DateTime.MinValue;
+                bool detectedAllowGate = CheckTranscriptApprovals();
+                bool isApprovalKind = _sessions["radar-conv"].Kind == "needs_approval";
+
+                // 3) Stalled request_user_input / ask_question MUST be caught by radar
                 string radarAskTranscript = Path.Combine(_selfTestDir, "radar-ask.jsonl");
                 string askCreatedAt = DateTime.UtcNow.AddSeconds(-4).ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
                 File.WriteAllText(radarAskTranscript,
                     "{\"step_index\":77,\"type\":\"PLANNER_RESPONSE\",\"status\":\"DONE\",\"created_at\":\"" + askCreatedAt + "\",\"tool_calls\":[{\"name\":\"request_user_input\",\"args\":{\"question\":\"请选择发布环境？\"}}]}\n",
                     new UTF8Encoding(false));
+                _sessions["radar-conv"].Kind = "working";
                 _sessions["radar-conv"].TranscriptPath = radarAskTranscript;
                 _sessions["radar-conv"].LastTranscriptWriteUtc = DateTime.MinValue;
-                bool detected = CheckTranscriptApprovals();
+                bool detectedAsk = CheckTranscriptApprovals();
                 bool isDecisionKind = _sessions["radar-conv"].Kind == "needs_decision";
-                record("approval_radar_detect", stayedWorking && detected && isDecisionKind,
-                    string.Format("noBypassFalsePositive={0} detected={1} kind={2} title={3}", stayedWorking, detected, _sessions["radar-conv"].Kind, _sessions["radar-conv"].Title));
+                record("approval_radar_detect", noFpWhenRunning && detectedAllowGate && isApprovalKind && detectedAsk && isDecisionKind,
+                    string.Format("noFpRunning={0} allowGate={1} askDetected={2}", noFpWhenRunning, isApprovalKind, isDecisionKind));
 
                 // 3. Capture & Audit 5 states (including Split Pill + Overview + History + Health Countdown)
                 // State 1: Split Pill (compact idle + right health ring)

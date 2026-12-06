@@ -1,56 +1,502 @@
 [
   {
-    "id": "squats",
-    "category": "glutes",
-    "title": "原地深蹲 15 个",
-    "title_en": "15 Bodyweight Squats",
-    "seconds": 45,
-    "tip": "膝盖对准脚尖、臀部往后坐，唤醒久坐睡死的臀肌",
-    "tip_en": "Track knees over toes, sit hips back, and wake up sleepy glutes."
+    "id": "recline_boss",
+    "category": "desk_shift",
+    "pool": "desk_shift",
+    "title": "大爷后仰式",
+    "title_en": "Boss Recline 120°",
+    "seconds": 20,
+    "tip": "解锁椅背后倾 120°，把脑袋与上半身重量彻底交给椅背",
+    "tip_en": "Unlock backrest to 120° and let the chair carry your head and torso.",
+    "cueEffect": "recline_arc",
+    "bones": {
+      "pelvisX": 84, "pelvisY": 132,
+      "torsoAngle": -27, "spineCurve": -3,
+      "headTilt": 14, "headShiftX": 1, "headShiftY": 0,
+      "shoulderL": 52, "elbowL": 2,
+      "shoulderR": 58, "elbowR": 6,
+      "hipL": 16, "kneeL": 48, "ankleL": -16,
+      "hipR": 12, "kneeR": 54, "ankleR": -12
+    },
+    "props": {
+      "chairOpacity": 1, "chairX": 78, "chairBackAngle": -28, "chairFlip": 0,
+      "footrestOpacity": 0, "deskOpacity": 0.85
+    },
+    "loop": {
+      "period": 2.4,
+      "torsoAngle": 6.5,
+      "chairBackAngle": 5.5,
+      "headTilt": -4.5,
+      "shoulderR": -6,
+      "kneeR": -5
+    }
   },
   {
-    "id": "mckenzie",
-    "category": "lumbar",
-    "title": "麦肯基俯卧轻撑",
-    "title_en": "McKenzie Press-Up",
+    "id": "perch_saddle",
+    "category": "desk_shift",
+    "pool": "desk_shift",
+    "title": "骑马前沿式",
+    "title_en": "Front-Edge Perch",
+    "seconds": 20,
+    "tip": "只坐椅子前 1/3、双脚微后收，不用费劲挺背也能自动立直",
+    "tip_en": "Sit on the front third of the seat with feet tucked slightly back to auto-align.",
+    "cueEffect": "spine_tall",
+    "bones": {
+      "pelvisX": 94, "pelvisY": 126,
+      "torsoAngle": 3, "spineCurve": -6,
+      "headTilt": 2, "headShiftX": -1, "headShiftY": 0,
+      "shoulderL": 66, "elbowL": 0,
+      "shoulderR": 72, "elbowR": 5,
+      "hipL": 16, "kneeL": 117, "ankleL": 10,
+      "hipR": 20, "kneeR": 114, "ankleR": 8
+    },
+    "props": {
+      "chairOpacity": 1, "chairX": 76, "chairBackAngle": 0, "chairFlip": 0,
+      "footrestOpacity": 0, "deskOpacity": 1
+    },
+    "loop": {
+      "period": 2.2,
+      "spineCurve": -5.0,
+      "pelvisY": -3.2,
+      "torsoAngle": -3.5,
+      "shoulderR": -5
+    }
+  },
+  {
+    "id": "footrest_left",
+    "category": "desk_shift",
+    "pool": "desk_shift",
+    "title": "左脚垫高式",
+    "title_en": "Left Foot Elevated",
+    "seconds": 18,
+    "tip": "左脚踩上桌底垫脚箱，立刻给久坐锁死的骨盆和腰椎换个劲",
+    "tip_en": "Prop your left foot up under the desk to shift pelvic and lumbar load.",
+    "cueEffect": "foot_lift_L",
+    "bones": {
+      "pelvisX": 82, "pelvisY": 130,
+      "torsoAngle": -3, "spineCurve": -3,
+      "headTilt": 2, "headShiftX": 0, "headShiftY": 0,
+      "shoulderL": 64, "elbowL": 4,
+      "shoulderR": 70, "elbowR": 8,
+      "hipL": -16, "kneeL": 84, "ankleL": -6,
+      "hipR": 8, "kneeR": 92, "ankleR": 0
+    },
+    "props": {
+      "chairOpacity": 1, "chairX": 82, "chairBackAngle": -4, "chairFlip": 0,
+      "footrestOpacity": 1, "deskOpacity": 0.9
+    },
+    "loop": {
+      "period": 2.0,
+      "hipL": -8,
+      "kneeL": -6,
+      "ankleL": 14,
+      "torsoAngle": 3.5
+    }
+  },
+  {
+    "id": "footrest_right",
+    "category": "desk_shift",
+    "pool": "desk_shift",
+    "title": "右脚垫高式",
+    "title_en": "Right Foot Elevated",
+    "seconds": 18,
+    "tip": "换成右脚踩高、左脚放平，防止长期单侧发力造成骨盆偏斜",
+    "tip_en": "Switch to propping your right foot up to keep pelvic alignment balanced.",
+    "cueEffect": "foot_lift_R",
+    "bones": {
+      "pelvisX": 82, "pelvisY": 130,
+      "torsoAngle": -3, "spineCurve": -3,
+      "headTilt": 2, "headShiftX": 0, "headShiftY": 0,
+      "shoulderL": 64, "elbowL": 4,
+      "shoulderR": 70, "elbowR": 8,
+      "hipL": 8, "kneeL": 92, "ankleL": 0,
+      "hipR": -16, "kneeR": 84, "ankleR": -6
+    },
+    "props": {
+      "chairOpacity": 1, "chairX": 82, "chairBackAngle": -4, "chairFlip": 0,
+      "footrestOpacity": 1, "deskOpacity": 0.9
+    },
+    "loop": {
+      "period": 2.0,
+      "hipR": -8,
+      "kneeR": -6,
+      "ankleR": 14,
+      "torsoAngle": 3.5
+    }
+  },
+  {
+    "id": "half_lotus",
+    "category": "desk_shift",
+    "pool": "desk_shift",
+    "title": "单腿盘坐式",
+    "title_en": "Half-Lotus Seat",
+    "seconds": 15,
+    "tip": "单脚盘上椅面解乏，核心秘诀是挺住腰背、别塌成 C 字形",
+    "tip_en": "Tuck one foot onto the chair while keeping your lower back tall.",
+    "cueEffect": "spine_tall",
+    "bones": {
+      "pelvisX": 82, "pelvisY": 130,
+      "torsoAngle": 2, "spineCurve": -4,
+      "headTilt": 1, "headShiftX": 0, "headShiftY": 0,
+      "shoulderL": 62, "elbowL": 8,
+      "shoulderR": 68, "elbowR": 12,
+      "hipL": 8, "kneeL": 92, "ankleL": 0,
+      "hipR": -9, "kneeR": 162, "ankleR": 14
+    },
+    "props": {
+      "chairOpacity": 1, "chairX": 82, "chairBackAngle": 0, "chairFlip": 0,
+      "footrestOpacity": 0, "deskOpacity": 0.85
+    },
+    "loop": {
+      "period": 2.3,
+      "spineCurve": -5.0,
+      "torsoAngle": 4.0,
+      "hipR": -5,
+      "pelvisY": -2.2
+    }
+  },
+  {
+    "id": "reverse_chair",
+    "category": "desk_shift",
+    "pool": "desk_shift",
+    "title": "反骑椅子式",
+    "title_en": "Reverse Chair Straddle",
+    "seconds": 18,
+    "tip": "把椅子转个面跨坐，胸口轻靠椅背，想驼背都驼不下去",
+    "tip_en": "Straddle the chair backward and rest your chest lightly on the backrest.",
+    "cueEffect": "spine_tall",
+    "bones": {
+      "pelvisX": 84, "pelvisY": 130,
+      "torsoAngle": 6, "spineCurve": -5,
+      "headTilt": 0, "headShiftX": 0, "headShiftY": 0,
+      "shoulderL": -4, "elbowL": 42,
+      "shoulderR": 6, "elbowR": 54,
+      "hipL": 12, "kneeL": 94, "ankleL": 2,
+      "hipR": 20, "kneeR": 100, "ankleR": 4
+    },
+    "props": {
+      "chairOpacity": 1, "chairX": 90, "chairBackAngle": 0, "chairFlip": 1,
+      "footrestOpacity": 0, "deskOpacity": 0
+    },
+    "loop": {
+      "period": 2.2,
+      "torsoAngle": 5.5,
+      "elbowR": 12,
+      "elbowL": 10,
+      "headTilt": -4
+    }
+  },
+  {
+    "id": "chin_tuck",
+    "category": "neck_reset",
+    "pool": "neck_reset",
+    "title": "水平收下巴",
+    "title_en": "Horizontal Chin Tuck",
+    "seconds": 20,
+    "tip": "目视正前方，手指抵下巴水平向后轻推挤出双下巴，别低头也别仰头",
+    "tip_en": "Look straight ahead and glide your chin straight back horizontally.",
+    "cueEffect": "chin_arrow",
+    "bones": {
+      "pelvisX": 82, "pelvisY": 130,
+      "torsoAngle": 0, "spineCurve": -3,
+      "headTilt": 0, "headShiftX": 0, "headShiftY": 0,
+      "shoulderL": 78, "elbowL": 20,
+      "shoulderR": 35, "elbowR": -78,
+      "hipL": 10, "kneeL": 92, "ankleL": 0,
+      "hipR": 6, "kneeR": 90, "ankleR": 0
+    },
+    "props": {
+      "chairOpacity": 1, "chairX": 82, "chairBackAngle": 0, "chairFlip": 0,
+      "footrestOpacity": 0, "deskOpacity": 0
+    },
+    "loop": {
+      "period": 1.8,
+      "headShiftX": -9.5,
+      "elbowR": -16,
+      "shoulderR": -6
+    }
+  },
+  {
+    "id": "skull_lift",
+    "category": "neck_reset",
+    "pool": "neck_reset",
+    "title": "合法自牵引",
+    "title_en": "Occipital Self-Traction",
+    "seconds": 15,
+    "tip": "双手大拇指托住后脑勺耳后骨缘，顺着头顶方向轻柔上提 15 秒",
+    "tip_en": "Hook thumbs under your skull base behind the ears and lift gently upward.",
+    "cueEffect": "lift_arrow",
+    "bones": {
+      "pelvisX": 82, "pelvisY": 130,
+      "torsoAngle": -2, "spineCurve": -4,
+      "headTilt": -2, "headShiftX": 0, "headShiftY": -2,
+      "shoulderL": -38, "elbowL": -164,
+      "shoulderR": -28, "elbowR": -158,
+      "hipL": 10, "kneeL": 92, "ankleL": 0,
+      "hipR": 6, "kneeR": 90, "ankleR": 0
+    },
+    "props": {
+      "chairOpacity": 1, "chairX": 82, "chairBackAngle": 0, "chairFlip": 0,
+      "footrestOpacity": 0, "deskOpacity": 0
+    },
+    "loop": {
+      "period": 2.1,
+      "headShiftY": -7.0,
+      "spineCurve": -5.5,
+      "torsoAngle": -3,
+      "elbowR": -6,
+      "elbowL": -6
+    }
+  },
+  {
+    "id": "w_squeeze",
+    "category": "neck_reset",
+    "pool": "neck_reset",
+    "title": "W 字开胸夹背",
+    "title_en": "W-Squeeze Chest Opener",
+    "seconds": 20,
+    "tip": "双臂屈肘向斜后下方夹紧肩胛骨，把扣了一整天的胸腔撑开",
+    "tip_en": "Draw elbows back and down to squeeze shoulder blades and open your chest.",
+    "cueEffect": "chest_open",
+    "bones": {
+      "pelvisX": 84, "pelvisY": 130,
+      "torsoAngle": -4, "spineCurve": -9,
+      "headTilt": -2, "headShiftX": -1, "headShiftY": 0,
+      "shoulderL": 122, "elbowL": -82,
+      "shoulderR": 135, "elbowR": -70,
+      "hipL": 10, "kneeL": 92, "ankleL": 0,
+      "hipR": 6, "kneeR": 90, "ankleR": 0
+    },
+    "props": {
+      "chairOpacity": 1, "chairX": 82, "chairBackAngle": 0, "chairFlip": 0,
+      "footrestOpacity": 0, "deskOpacity": 0
+    },
+    "loop": {
+      "period": 1.7,
+      "shoulderR": 22,
+      "shoulderL": 20,
+      "elbowR": -12,
+      "spineCurve": -9.5,
+      "torsoAngle": -6.5
+    }
+  },
+  {
+    "id": "sky_reach",
+    "category": "neck_reset",
+    "pool": "neck_reset",
+    "title": "过顶伸懒腰",
+    "title_en": "Overhead Sky Reach",
+    "seconds": 15,
+    "tip": "十指相扣尽力向上托天，深吸一口气把压扁的胸腔一节节拉长",
+    "tip_en": "Interlace fingers overhead and inhale deeply to lengthen the whole spine.",
+    "cueEffect": "reach_up",
+    "bones": {
+      "pelvisX": 82, "pelvisY": 130,
+      "torsoAngle": -6, "spineCurve": -8,
+      "headTilt": -10, "headShiftX": 0, "headShiftY": -1.5,
+      "shoulderL": -96, "elbowL": -88,
+      "shoulderR": -84, "elbowR": -94,
+      "hipL": 10, "kneeL": 92, "ankleL": 0,
+      "hipR": 6, "kneeR": 90, "ankleR": 0
+    },
+    "props": {
+      "chairOpacity": 1, "chairX": 82, "chairBackAngle": 0, "chairFlip": 0,
+      "footrestOpacity": 0, "deskOpacity": 0
+    },
+    "loop": {
+      "period": 2.1,
+      "torsoAngle": -8.0,
+      "headShiftY": -5.5,
+      "shoulderR": -12,
+      "shoulderL": -12,
+      "spineCurve": -5
+    }
+  },
+  {
+    "id": "cat_cow_seat",
+    "category": "spine_hip",
+    "pool": "spine_hip",
+    "title": "坐姿猫牛式",
+    "title_en": "Seated Cat-Cow",
     "seconds": 30,
-    "tip": "手肘撑稳微微抬头，骨盆贴地放松，给腰椎反向减压",
-    "tip_en": "Prop on elbows, keep hips relaxed on the floor, decompress lower back."
+    "tip": "双手扶膝，吸气挺胸仰头成牛式，呼气含胸拱背成猫式",
+    "tip_en": "Hands on knees: inhale to arch chest forward, exhale to round your back.",
+    "cueEffect": "spine_wave",
+    "bones": {
+      "pelvisX": 82, "pelvisY": 130,
+      "torsoAngle": 5, "spineCurve": 2,
+      "headTilt": 4, "headShiftX": 0, "headShiftY": 0,
+      "shoulderL": 48, "elbowL": 52,
+      "shoulderR": 54, "elbowR": 48,
+      "hipL": 10, "kneeL": 92, "ankleL": 0,
+      "hipR": 6, "kneeR": 90, "ankleR": 0
+    },
+    "props": {
+      "chairOpacity": 1, "chairX": 82, "chairBackAngle": 0, "chairFlip": 0,
+      "footrestOpacity": 0, "deskOpacity": 0
+    },
+    "loop": {
+      "period": 2.2,
+      "spineCurve": 22,
+      "torsoAngle": 17,
+      "headTilt": 24,
+      "headShiftX": 6.0
+    }
   },
   {
-    "id": "water-gaze",
-    "category": "eyes",
-    "title": "站起来接水 + 远眺",
-    "title_en": "Refill Water + 20ft Gaze",
-    "seconds": 120,
-    "tip": "离开椅子走两步，顺便让眼睛睫状肌松一口气",
-    "tip_en": "Walk away from your desk and relax eye focus on a distant point."
+    "id": "figure_four",
+    "category": "spine_hip",
+    "pool": "spine_hip",
+    "title": "坐姿 4 字拉臀",
+    "title_en": "Seated Figure-4 Stretch",
+    "seconds": 30,
+    "tip": "一侧脚踝架在对侧膝上，保持背部平直微微前倾直到臀外侧发酸",
+    "tip_en": "Cross one ankle over the opposite knee and hinge forward with a flat back.",
+    "cueEffect": "hip_glow",
+    "bones": {
+      "pelvisX": 82, "pelvisY": 130,
+      "torsoAngle": 19, "spineCurve": -4,
+      "headTilt": 10, "headShiftX": 0, "headShiftY": 0,
+      "shoulderL": 58, "elbowL": 28,
+      "shoulderR": 62, "elbowR": 32,
+      "hipL": 8, "kneeL": 90, "ankleL": 0,
+      "hipR": -15, "kneeR": 128, "ankleR": 12
+    },
+    "props": {
+      "chairOpacity": 1, "chairX": 82, "chairBackAngle": 0, "chairFlip": 0,
+      "footrestOpacity": 0, "deskOpacity": 0
+    },
+    "loop": {
+      "period": 2.0,
+      "torsoAngle": 12.5,
+      "headTilt": 7,
+      "shoulderR": 6,
+      "hipR": -4
+    }
   },
   {
-    "id": "wall-sit",
-    "category": "core",
-    "title": "靠墙静蹲",
-    "title_en": "Wall Sit Hold",
-    "seconds": 45,
-    "tip": "后背贴实墙面、小腿垂直地面，稳住核心不塌腰",
-    "tip_en": "Press your back flat against the wall, shins vertical, brace your core."
+    "id": "ankle_pump",
+    "category": "spine_hip",
+    "pool": "spine_hip",
+    "title": "桌底踩油门",
+    "title_en": "Under-Desk Ankle Pumps",
+    "seconds": 25,
+    "tip": "桌底把腿向前伸直，大力勾脚尖再绷直踩到底，给久坐下肢泵血",
+    "tip_en": "Extend leg under the desk and flex/point your foot firmly to pump blood.",
+    "cueEffect": "ankle_arrow",
+    "bones": {
+      "pelvisX": 80, "pelvisY": 130,
+      "torsoAngle": -6, "spineCurve": -2,
+      "headTilt": 3, "headShiftX": 0, "headShiftY": 0,
+      "shoulderL": 74, "elbowL": 16,
+      "shoulderR": 78, "elbowR": 20,
+      "hipL": 8, "kneeL": 92, "ankleL": 0,
+      "hipR": 16, "kneeR": 22, "ankleR": 0
+    },
+    "props": {
+      "chairOpacity": 1, "chairX": 82, "chairBackAngle": -6, "chairFlip": 0,
+      "footrestOpacity": 0, "deskOpacity": 0.7
+    },
+    "loop": {
+      "period": 1.1,
+      "ankleR": 52,
+      "kneeR": -5
+    }
   },
   {
-    "id": "chest-opener",
-    "category": "shoulder",
-    "title": "站立扩胸 + 绕肩",
-    "title_en": "Standing Chest Opener",
+    "id": "stand_desk",
+    "category": "off_chair",
+    "pool": "off_chair",
+    "title": "站立撑桌式",
+    "title_en": "Standing Desk Lean",
     "seconds": 60,
-    "tip": "双手背后相扣轻轻拉开胸腔，对抗低头圆肩",
-    "tip_en": "Clasp hands behind your back and roll shoulders open against hunching."
+    "tip": "离开椅子站起来，单手或双手轻撑桌沿回消息或扫一眼文档",
+    "tip_en": "Stand up and lightly brace on the desk edge to break static sitting.",
+    "cueEffect": "spine_tall",
+    "bones": {
+      "pelvisX": 88, "pelvisY": 102,
+      "torsoAngle": 8, "spineCurve": -3,
+      "headTilt": 5, "headShiftX": 0, "headShiftY": 0,
+      "shoulderL": 62, "elbowL": 48,
+      "shoulderR": 68, "elbowR": 54,
+      "hipL": 97, "kneeL": 92, "ankleL": 0,
+      "hipR": 86, "kneeR": 92, "ankleR": 0
+    },
+    "props": {
+      "chairOpacity": 0, "chairX": 60, "chairBackAngle": 0, "chairFlip": 0,
+      "footrestOpacity": 0, "deskOpacity": 1
+    },
+    "loop": {
+      "period": 2.2,
+      "pelvisY": 4.5,
+      "torsoAngle": 5.5,
+      "kneeR": 5,
+      "kneeL": 5
+    }
   },
   {
-    "id": "calf-raises",
-    "category": "circulation",
-    "title": "踮脚提踵 25 次",
-    "title_en": "25 Standing Calf Raises",
-    "seconds": 40,
-    "tip": "站直慢起慢落，促进下肢血液回流",
-    "tip_en": "Rise slowly onto your toes and lower smoothly to boost leg circulation."
+    "id": "calf_raise",
+    "category": "off_chair",
+    "pool": "off_chair",
+    "title": "原地提踵踮脚",
+    "title_en": "Standing Calf Raises",
+    "seconds": 30,
+    "tip": "站直把脚跟尽力抬到最高停顿 1 秒再缓落，快速驱散久坐犯困",
+    "tip_en": "Rise high onto your toes, pause 1 second, and lower smoothly.",
+    "cueEffect": "rise_arrow",
+    "bones": {
+      "pelvisX": 98, "pelvisY": 101,
+      "torsoAngle": 0, "spineCurve": -3,
+      "headTilt": 0, "headShiftX": 0, "headShiftY": 0,
+      "shoulderL": 96, "elbowL": 86,
+      "shoulderR": 88, "elbowR": 82,
+      "hipL": 93, "kneeL": 91, "ankleL": 10,
+      "hipR": 88, "kneeR": 92, "ankleR": 10
+    },
+    "props": {
+      "chairOpacity": 0, "chairX": 60, "chairBackAngle": 0, "chairFlip": 0,
+      "footrestOpacity": 0, "deskOpacity": 0
+    },
+    "loop": {
+      "period": 1.3,
+      "pelvisY": -15.5,
+      "ankleR": 38,
+      "ankleL": 38,
+      "shoulderR": -14,
+      "shoulderL": 14
+    }
+  },
+  {
+    "id": "asian_squat",
+    "category": "off_chair",
+    "pool": "off_chair",
+    "title": "全掌亚洲蹲",
+    "title_en": "Flat-Foot Deep Squat",
+    "seconds": 30,
+    "tip": "全脚掌稳稳贴地蹲到底、双臂前伸找平衡，挂机 30 秒下背巨松",
+    "tip_en": "Drop into a full flat-foot squat with arms forward to decompress lower back.",
+    "cueEffect": "squat_depth",
+    "bones": {
+      "pelvisX": 78, "pelvisY": 151,
+      "torsoAngle": 24, "spineCurve": 2,
+      "headTilt": 4, "headShiftX": 0, "headShiftY": 0,
+      "shoulderL": 8, "elbowL": -4,
+      "shoulderR": 15, "elbowR": 4,
+      "hipL": -30, "kneeL": 104, "ankleL": 0,
+      "hipR": -36, "kneeR": 108, "ankleR": 0
+    },
+    "props": {
+      "chairOpacity": 0, "chairX": 60, "chairBackAngle": 0, "chairFlip": 0,
+      "footrestOpacity": 0, "deskOpacity": 0
+    },
+    "loop": {
+      "period": 1.8,
+      "pelvisY": 7.5,
+      "torsoAngle": 5.5,
+      "hipR": -8,
+      "hipL": -8,
+      "shoulderR": 8,
+      "shoulderL": 8
+    }
   }
 ]
